@@ -1,0 +1,19 @@
+import socket
+def listen():
+    host = socket.gethostname()
+    port = 6000
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.bind((host, port))
+    print("Listening for others on port:" + str(port))
+    sock.settimeout(1)
+    while(1):
+        try:
+            msg, adr = sock.recvfrom(1024)
+            response = "Hello from: " + host
+            response = response.encode()
+            sock.sendto(response, adr)
+        except TimeoutError:
+            print("Nobody asking for connection")
+
+if __name__ == "__main__":
+    listen()
