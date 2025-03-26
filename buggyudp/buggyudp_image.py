@@ -2,10 +2,11 @@ import socket
 import os
 import uuid
 import hashlib
+import math
+import io
 from buggyudp_generate_image import generate_lunar_image
 from buggyudp_generate_image import rover_prompt
-from buggyudp_utils import send_with_ack
-import math
+from buggyudp_utils import send_with_ack, convert_png_to_jpeg
 
 IMAGE_CHUNK_SIZE = 8192
 SEPARATOR = b"||"  # used to split header from data
@@ -76,11 +77,16 @@ def send_window(sock, addr, packets, window_size, max_retries=10, ack_timeout=3)
 
 def image_send(sock, addr, image_path):
     try:
-        file_size = os.path.getsize(image_path)
-        total_packets = math.ceil(file_size / IMAGE_CHUNK_SIZE)
-        overall_md5 = hashlib.md5()
+        # Convert PNG to JPEG (lossy conversion)
+        jpeg_data = convert_png_to_jpeg(image_path, quality=100)
+        jpeg_size = len(jpeg_data)
+        stream = io.BytesIO(jpeg_data)
         
-        # Send start packet.
+        # Calculate total packets based on compressed file size.
+        total_packets = math.ceil(jpeg_size / IMAGE_CHUNK_SIZE)
+        overall_md5 = hashlib.md5()  # MD5 on compressed data
+        
+        # Send start packet with the new total_packets and compression method.
         start_packet = f"START:{total_packets}".encode()
         if not send_with_ack(sock, start_packet, addr, "ACK:START"):
             print("Failed to receive ACK for START packet.")
@@ -88,22 +94,19 @@ def image_send(sock, addr, image_path):
         
         # Build packets dictionary.
         packets = {}
-        with open(image_path, "rb") as image_file:
-            seq = 1
-            while True:
-                chunk = image_file.read(IMAGE_CHUNK_SIZE)
-                if not chunk:
-                    break
-                overall_md5.update(chunk)
-                # Compute per-packet checksum.
-                packet_checksum = hashlib.md5(chunk).hexdigest()
-                # Prepend a marker "DATA:" so the header is clearly identified.
-                header = f"DATA:SEQ:{seq}:CHK:{packet_checksum}:".encode()
-                packet = header + SEPARATOR + chunk
-                packets[seq] = packet
-                seq += 1
+        seq = 1
+        while True:
+            chunk = stream.read(IMAGE_CHUNK_SIZE)
+            if not chunk:
+                break
+            overall_md5.update(chunk)
+            packet_checksum = hashlib.md5(chunk).hexdigest()
+            header = f"DATA:SEQ:{seq}:CHK:{packet_checksum}:".encode()
+            packet = header + SEPARATOR + chunk
+            packets[seq] = packet
+            seq += 1
         
-        # Send data packets using sliding window.
+        # Send the packets using the sliding window protocol.
         if not send_window(sock, addr, packets, WINDOW_SIZE):
             print("Sliding window transmission failed. Sending TRANSFER_ERROR.")
             try:

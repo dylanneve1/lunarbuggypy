@@ -26,7 +26,8 @@ def receive_image(sock, attempts):
             if data.startswith(b"START:"):
                 valid_start = True
                 try:
-                    total_packets = int(data.decode().split(":")[1])
+                    parts = data.decode().split(":")
+                    total_packets = int(parts[1])
                     print(f"Expecting {total_packets} packets.")
                     sock.sendto(b"ACK:START", addr)
                 except Exception as e:
@@ -114,7 +115,7 @@ def receive_image(sock, attempts):
             artifacts_dir = "artifacts"
             os.makedirs(artifacts_dir, exist_ok=True)
             unique_id = uuid.uuid4().hex
-            filepath = os.path.join(artifacts_dir, f"received_image_{unique_id}.png")
+            filepath = os.path.join(artifacts_dir, f"received_image_{unique_id}.jpg")
             if os.path.exists(filepath):
                 os.remove(filepath)
             with open(filepath, "wb") as f:
