@@ -4,6 +4,8 @@ from controludp_soil import soil_sample
 from controludp_image import image_client
 
 if __name__ == '__main__':
+    mode = None
+
     while True:
         print("Please Choose a function")
         print("1: movement")
