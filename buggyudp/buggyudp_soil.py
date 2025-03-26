@@ -1,18 +1,23 @@
 import socket
 import random
 
-def soil_sample():
-    host = socket.gethostname()
+def soil_sample(mode):
+    if mode == "server":
+        host = "0.0.0.0"
+    elif mode is not None:
+        host = mode
+    else:
+        host = socket.gethostname()
+
     port = 5000
 
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
     sock.bind((host, port))
 
     print("UDP Soil Sampling Server started on port", port)
 
     try:
         while True:
-            rand = random.randint(0, 10)
             data, addr = sock.recvfrom(1024)
             message = data.decode().strip()
             print(f"Received from {addr}: {message}")
@@ -31,10 +36,6 @@ def soil_sample():
                     response = "Sampling Air"
                 case _:
                     response = "Invalid Sample Command"
-
-            if rand < 4:
-                print("Simulating Lost Packet")
-                continue
 
             if response:
                 sock.sendto(response.encode(), addr)

@@ -1,18 +1,24 @@
 import socket
 import random
+from buggyudp_utils import send_with_ack
 
-def movement():
-    host = socket.gethostname()
+def movement(mode):
+    if mode == "server":
+        host = "0.0.0.0"
+    elif mode is not None:
+        host = mode
+    else:
+        host = socket.gethostname()
+
     port = 4000
 
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
     sock.bind((host, port))
 
     print("UDP Movement Server started on port", port)
 
     try:
         while True:
-            rand = random.randint(0, 10)
             data, addr = sock.recvfrom(1024)
             message = data.decode().strip()
             print(f"Received from {addr}: {message}")
@@ -20,19 +26,15 @@ def movement():
             response = ""
             match message:
                 case 'w':
-                    response = "Moving Forward"
+                    response = "ACK:Moving"
                 case 'a':
-                    response = "Moving Left"
+                    response = "ACK:Moving"
                 case 's':
-                    response = "Moving Backward"
+                    response = "ACK:Moving"
                 case 'd':
-                    response = "Moving Right"
+                    response = "ACK:Moving"
                 case _:
-                    response = "Invalid Movement Command"
-
-            if rand < 4:
-                print("Simulating Lost Packet")
-                continue
+                    response = "Invalid Command"
 
             if response:
                 sock.sendto(response.encode(), addr)

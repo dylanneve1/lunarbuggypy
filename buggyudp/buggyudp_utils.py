@@ -22,7 +22,7 @@ def send_with_ack(sock, packet, addr, expected_ack, max_retries=3, timeout=3):
     sock.settimeout(original_timeout)
     return False
 
-def convert_png_to_jpeg(image_path, quality=100):
+def convert_png_to_jpeg(image_path, quality=75):
     """
     Convert a PNG image to JPEG with the given quality.
     Returns the JPEG image data as bytes.
@@ -36,3 +36,14 @@ def convert_png_to_jpeg(image_path, quality=100):
         jpeg_data = output.getvalue()
         output.close()
         return jpeg_data
+
+def adjust_window_size(current_window, rtt, loss_rate):
+    """Dynamically adjust the window size based on RTT and packet loss."""
+    if loss_rate > 5:  # If packet loss exceeds 5%, decrease window
+        return max(5, current_window - 5)
+    elif rtt < 50:  # Fast network, increase aggressively
+        return min(100, current_window + 10)
+    elif rtt < 100:  # Medium latency, increase moderately
+        return min(50, current_window + 5)
+    else:  # High latency, be cautious
+        return min(30, current_window + 2)
