@@ -3,64 +3,85 @@ import os
 import uuid
 import hashlib
 import time
+from controludp_crypto import generate_secure_client_id  # New: secure client ID generation
+from controludp_utils import send_with_ack
 
-IMAGE_CHUNK_SIZE = 8192
+IMAGE_CHUNK_SIZE = 1024
 SEPARATOR = b"||"  # matches the server's separator
 
-def receive_image(sock, attempts):
-    print("Receiving image...")
+def receive_image(sock, attempts, client_id):
+    print(f"Requesting image... Client ID: {client_id}")
     image_chunks = {}
     total_packets = None
-    total_packet_loss = 0
+    retransmissions = 0
+    average_rtt = 0
     try:
-        # Receive start packet then send ACK.
-        data, addr = sock.recvfrom(1024)
-        valid_start = False
-        start_packet_timeout = 5
+        # Wait for the START packet (expected format: "{client_id}:START:{total_packets}")
+        start_packet_timeout = 30
         deadline = time.time() + start_packet_timeout
+        valid_start = False
         while not valid_start and time.time() < deadline:
             try:
                 data, addr = sock.recvfrom(1024)
             except socket.timeout:
                 print("Timeout waiting for start packet.")
                 return False
-            if data.startswith(b"START:"):
-                valid_start = True
+            try:
+                decoded = data.decode()
+            except Exception as e:
+                print(f"Error decoding start packet: {e}")
+                continue
+
+            parts = decoded.split(":")
+            if len(parts) >= 3 and parts[0] == client_id and parts[1] == "START":
                 try:
-                    parts = data.decode().split(":")
-                    total_packets = int(parts[1])
+                    total_packets = int(parts[2])
                     print(f"Expecting {total_packets} packets.")
-                    sock.sendto(b"ACK:START", addr)
+                    valid_start = True
+                    # Acknowledge start with client ID in ACK.
+                    sock.sendto(f"ACK:START:{client_id}".encode(), addr)
                 except Exception as e:
                     print(f"Error parsing start packet: {e}")
                     return False
+            else:
+                print("Ignoring unrelated packet while waiting for START.")
         
         # Receive data packets until END marker.
         while True:
             packet, addr = sock.recvfrom(IMAGE_CHUNK_SIZE + 200)
-            # Check for known control messages.
-            if packet == b"END":
-                print("Received END packet.")
-                sock.sendto(b"ACK:END", addr)
-                break
-            if packet == b"TRANSFER_ERROR":
-                print("Received TRANSFER_ERROR from server.")
-                return False
-            # If packet does not contain separator, log and ignore.
+            try:
+                decoded = packet.decode()
+            except UnicodeDecodeError:
+                decoded = ""
+            # Check for control messages with UUID prefix.
+            if decoded.startswith(f"{client_id}:"):
+                control_parts = decoded.split(":", 2)
+                control_type = control_parts[1] if len(control_parts) >= 2 else ""
+                if control_type == "END":
+                    print("Received END packet.")
+                    sock.sendto(f"ACK:END:{client_id}".encode(), addr)
+                    break
+                elif control_type == "TRANSFER_ERROR":
+                    print("Received TRANSFER_ERROR from server.")
+                    return False
+                else:
+                    # Ignore any other control messages during data transmission.
+                    print(f"Ignoring control message: {decoded}")
+                    continue
+
+            # Otherwise, assume it's a data packet.
             if SEPARATOR not in packet:
                 print("Packet missing separator, ignoring.")
                 continue
-            
             try:
                 header, chunk = packet.split(SEPARATOR, 1)
             except Exception as e:
                 print(f"Error splitting packet: {e}")
                 continue
-            # Check that the header starts with our marker.
+            # Data packets should start with "DATA:".
             if not header.startswith(b"DATA:"):
                 print("Non-data packet received, ignoring.")
                 continue
-            # Remove "DATA:" prefix.
             try:
                 header_str = header.decode(errors="replace").replace("DATA:", "")
             except Exception as e:
@@ -80,37 +101,81 @@ def receive_image(sock, attempts):
                     continue  # do not ACK so that sender will resend
                 image_chunks[seq] = chunk
                 print(f"Received packet {seq}")
-                ack_msg = f"ACK:{seq}".encode()
+                ack_msg = f"ACK:{seq}:{client_id}".encode()
                 sock.sendto(ack_msg, addr)
             else:
                 print("Invalid header format, ignoring packet.")
         
+        # Now receive LOSS packet.
         loss_packet, addr = sock.recvfrom(1024)
-        if loss_packet.startswith(b"LOSS:"):
-            try:
-                parts = loss_packet.decode().split(":")
-                total_packet_loss = int(parts[1])
-                print(f"Received LOSS packet.")
-                sock.sendto(b"ACK:LOSS", addr)
-            except Exception as e:
-                print(f"Error parsing LOSS packet: {e}")
+        try:
+            decoded_loss = loss_packet.decode().strip()
+        except Exception as e:
+            print(f"Error decoding LOSS packet: {e}")
+            return False
+        if decoded_loss.startswith(f"{client_id}:LOSS:"):
+            parts = decoded_loss.split(":")
+            if len(parts) >= 3:
+                try:
+                    retransmissions = int(parts[2])
+                except Exception as e:
+                    print(f"Error parsing LOSS packet: {e}")
+                    return False
+                print("Received LOSS packet.")
+                sock.sendto(f"ACK:LOSS:{client_id}".encode(), addr)
+            else:
+                print("Invalid LOSS packet format.")
                 return False
+        else:
+            print("Expected LOSS packet, got something else.")
+            return False
 
+        # Now receive RTT packet.
+        rtt_packet, addr = sock.recvfrom(1024)
+        try:
+            decoded_rtt = rtt_packet.decode().strip()
+        except Exception as e:
+            print(f"Error decoding RTT packet: {e}")
+            return False
+        if decoded_rtt.startswith(f"{client_id}:RTT:"):
+            parts = decoded_rtt.split(":")
+            if len(parts) >= 3:
+                try:
+                    average_rtt = float(parts[2])
+                except Exception as e:
+                    print(f"Error parsing RTT packet: {e}")
+                    return False
+                print("Received RTT packet.")
+                sock.sendto(f"ACK:RTT:{client_id}".encode(), addr)
+            else:
+                print("Invalid RTT packet format.")
+                return False
+        else:
+            print("Expected RTT packet, got something else.")
+            return False
 
-        # Receive overall checksum.
+        print(f"Average RTT for transfer was {average_rtt:.2f}")
+
+        # Now receive overall checksum.
         checksum_packet, addr = sock.recvfrom(1024)
         try:
-            checksum_str = checksum_packet.decode().strip()
+            decoded_checksum = checksum_packet.decode().strip()
         except Exception as e:
             print(f"Error decoding overall checksum: {e}")
             return False
-        if checksum_str == "TRANSFER_ERROR":
+
+        if decoded_checksum == f"{client_id}:TRANSFER_ERROR":
             print("Received TRANSFER_ERROR from server.")
             return False
         else:
-            received_overall_checksum = checksum_str
+            # Expected format: "{client_id}:{overall_checksum}"
+            cs_parts = decoded_checksum.split(":")
+            if len(cs_parts) != 2 or cs_parts[0] != client_id:
+                print("Overall checksum message format error.")
+                return False
+            received_overall_checksum = cs_parts[1]
             print(f"Received overall checksum: {received_overall_checksum}")
-            sock.sendto(b"ACK:CHECKSUM", addr)
+            sock.sendto(f"ACK:CHECKSUM:{client_id}".encode(), addr)
         
         if total_packets is None or len(image_chunks) != total_packets:
             print(f"Packet loss detected. Expected {total_packets}, got {len(image_chunks)}.")
@@ -123,7 +188,8 @@ def receive_image(sock, attempts):
         
         if computed_overall_checksum == received_overall_checksum:
             print("Overall checksum match! Image data verified.")
-            sock.sendto(b"IMAGE_OK", addr)
+            # Final confirmation using UUID
+            sock.sendto(f"{client_id}:IMAGE_OK".encode(), addr)
             # Save image.
             artifacts_dir = "artifacts"
             os.makedirs(artifacts_dir, exist_ok=True)
@@ -134,11 +200,11 @@ def receive_image(sock, attempts):
             with open(filepath, "wb") as f:
                 f.write(image_data)
             print(f"Image saved as {filepath}")
-            print(f"Total packet loss during transfer was {total_packet_loss}")
+            print(f"Total retransmitted packets by server was {retransmissions}")
             return True
         else:
             print("Overall checksum mismatch! Requesting resend.")
-            sock.sendto(b"RESEND", addr)
+            sock.sendto(f"{client_id}:RESEND".encode(), addr)
             return False
         
     except socket.timeout:
@@ -148,25 +214,37 @@ def receive_image(sock, attempts):
         print(f"Error receiving image: {e}")
         return False
 
-def image_client():
-    host = socket.gethostname()
+def image_client(mode):
+    if mode == "server":
+        host = "46.7.192.25"
+    elif mode is not None:
+        host = mode
+    else:
+        host = socket.gethostname()
     port = 6000
     server_addr = (host, port)
     
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.settimeout(10)
+    # Use secure hashed client ID instead of a random UUID.
+    client_id = generate_secure_client_id()
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+    sock.settimeout(60)
     
     try:
         while True:
             command = input("Enter 'get_image' to receive an image, or 'q' to quit: ")
             if command.lower() == 'q':
                 break
-            sock.sendto(command.encode(), server_addr)
+            # Send command with client_id prefix
+            full_command = f"{client_id}:{command}"
+            if not send_with_ack(sock, full_command.encode(), server_addr, f"ACK:TRANSFER_IMAGE:{client_id}"):
+                continue
+
             if command == "get_image":
                 attempts = 0
                 max_attempts = 3
                 while attempts < max_attempts:
-                    if receive_image(sock, attempts):
+                    if receive_image(sock, attempts, client_id):
                         break
                     attempts += 1
                     print(f"Resend requested. Attempt {attempts}/{max_attempts}")

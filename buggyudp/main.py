@@ -1,12 +1,18 @@
 import threading
+import sys
 from buggyudp_movement import movement
 from buggyudp_soil import soil_sample
 from buggyudp_image import image_server  # Import the image server
 
 if __name__ == '__main__':
-    t1 = threading.Thread(target=movement)
-    t2 = threading.Thread(target=soil_sample)
-    t3 = threading.Thread(target=image_server)  # Add image server thread
+    mode = None
+
+    if len(sys.argv) > 1:
+        mode = sys.argv[1]
+
+    t1 = threading.Thread(target=movement, args=(mode,))
+    t2 = threading.Thread(target=soil_sample, args=(mode,))
+    t3 = threading.Thread(target=image_server, args=(mode,))  # Add image server thread
 
     t1.start()
     t2.start()
