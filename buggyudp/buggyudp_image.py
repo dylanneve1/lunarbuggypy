@@ -12,7 +12,7 @@ IMAGE_CHUNK_SIZE = 8192
 SEPARATOR = b"||"  # used to split header from data
 WINDOW_SIZE = 20     # Number of packets to send concurrently
 
-def send_window(sock, addr, packets, window_size, max_retries=10, ack_timeout=3):
+def send_window(sock, addr, packets, window_size, total_lost_packets, max_retries=10, ack_timeout=3):
     """
     Sends packets using a sliding window protocol. ACKs may arrive out-of-order.
     Only unacknowledged packets in the current window are resent.
@@ -68,6 +68,7 @@ def send_window(sock, addr, packets, window_size, max_retries=10, ack_timeout=3)
         # For each packet in the window that did not get an ACK, increment its retry count.
         for seq in window:
             if seq not in acked:
+                total_lost_packets += 1;
                 retries[seq] += 1
                 print(f"Packet {seq} did not receive ACK, retry count is now {retries[seq]}.")
                 if retries[seq] >= max_retries:
@@ -84,6 +85,7 @@ def image_send(sock, addr, image_path):
         
         # Calculate total packets based on compressed file size.
         total_packets = math.ceil(jpeg_size / IMAGE_CHUNK_SIZE)
+        total_lost_packets = 0;
         overall_md5 = hashlib.md5()  # MD5 on compressed data
         
         # Send start packet with the new total_packets and compression method.
@@ -107,7 +109,7 @@ def image_send(sock, addr, image_path):
             seq += 1
         
         # Send the packets using the sliding window protocol.
-        if not send_window(sock, addr, packets, WINDOW_SIZE):
+        if not send_window(sock, addr, packets, WINDOW_SIZE, total_lost_packets):
             print("Sliding window transmission failed. Sending TRANSFER_ERROR.")
             try:
                 sock.sendto(b"TRANSFER_ERROR", addr)
@@ -119,6 +121,11 @@ def image_send(sock, addr, image_path):
         if not send_with_ack(sock, b"END", addr, "ACK:END"):
             print("Failed to receive ACK for END packet.")
             return False
+
+        # Signal end-of-data.
+        if not send_with_ack(sock, f"LOSS:{total_lost_packets}".encode(), addr, "ACK:LOSS"):
+            print("Failed to receive ACK for LOSS packet.")
+            return False
         
         # Send overall checksum.
         overall_checksum = overall_md5.hexdigest()
@@ -127,6 +134,7 @@ def image_send(sock, addr, image_path):
             return False
         
         print(f"Sent image with overall checksum {overall_checksum} to {addr}, total packets: {total_packets}")
+        print(f"The total packets lost during transfer was {total_lost_packets}.")
         return True
     except Exception as e:
         print(f"Error in image_send: {e}")

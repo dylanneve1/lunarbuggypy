@@ -11,6 +11,7 @@ def receive_image(sock, attempts):
     print("Receiving image...")
     image_chunks = {}
     total_packets = None
+    total_packet_loss = 0
     try:
         # Receive start packet then send ACK.
         data, addr = sock.recvfrom(1024)
@@ -84,6 +85,18 @@ def receive_image(sock, attempts):
             else:
                 print("Invalid header format, ignoring packet.")
         
+        loss_packet, addr = sock.recvfrom(1024)
+        if loss_packet.startswith(b"LOSS:"):
+            try:
+                parts = loss_packet.decode().split(":")
+                total_packet_loss = int(parts[1])
+                print(f"Received LOSS packet.")
+                sock.sendto(b"ACK:LOSS", addr)
+            except Exception as e:
+                print(f"Error parsing LOSS packet: {e}")
+                return False
+
+
         # Receive overall checksum.
         checksum_packet, addr = sock.recvfrom(1024)
         try:
@@ -121,6 +134,7 @@ def receive_image(sock, attempts):
             with open(filepath, "wb") as f:
                 f.write(image_data)
             print(f"Image saved as {filepath}")
+            print(f"Total packet loss during transfer was {total_packet_loss}")
             return True
         else:
             print("Overall checksum mismatch! Requesting resend.")
