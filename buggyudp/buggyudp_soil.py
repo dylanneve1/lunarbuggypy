@@ -24,10 +24,7 @@ def soil_sample(mode):
 
             if message.lower() == 'q':
                 print("Quit command received. Shutting down soil sampling server.")
-                response = "Server is shutting down."
-                sock.sendto(response.encode(), addr)
                 break
-
             response = ""
             match message:
                 case 'soil':

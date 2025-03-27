@@ -17,7 +17,7 @@ def receive_image(sock, attempts, client_id):
     average_rtt = 0
     try:
         # Wait for the START packet (expected format: "{client_id}:START:{total_packets}")
-        start_packet_timeout = 30
+        start_packet_timeout = 60
         deadline = time.time() + start_packet_timeout
         valid_start = False
         while not valid_start and time.time() < deadline:

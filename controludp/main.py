@@ -2,6 +2,7 @@ import sys
 from controludp_movement import movement
 from controludp_soil import soil_sample
 from controludp_image import image_client
+from controludp_settings import settings_client
 
 if __name__ == '__main__':
     mode = None
@@ -11,6 +12,7 @@ if __name__ == '__main__':
         print("1: movement")
         print("2: soil sampling")
         print("3: Get Image")
+        print("4: Enter Settings")
         print("exit: Exit the program")
         
         if len(sys.argv) > 1:
@@ -24,6 +26,8 @@ if __name__ == '__main__':
                 soil_sample(mode)
             case '3':
                 image_client(mode)
+            case '4':
+                settings_client(mode)
             case 'exit':
                 print("Program Terminating")
                 break
