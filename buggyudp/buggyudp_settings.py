@@ -27,14 +27,10 @@ def enable_moon_simulation(interface="wlan0"):
     run_command(f"sudo tc qdisc add dev {interface} parent 1:1 handle 10: netem delay 2400ms 50ms loss 3% corrupt 5% reorder 10% gap 5 rate 2mbit")
 
     # Use iptables to mark **incoming** packets (PREROUTING)
-    run_command("sudo iptables -t mangle -A PREROUTING -p udp --dport 4000 -j MARK --set-mark 1")
-    run_command("sudo iptables -t mangle -A PREROUTING -p udp --dport 5000 -j MARK --set-mark 1")
-    run_command("sudo iptables -t mangle -A PREROUTING -p udp --dport 6000 -j MARK --set-mark 1")
+    run_command("sudo iptables -t mangle -A PREROUTING -p udp --dport 40000:50000 -j MARK --set-mark 1")
 
     # Use iptables to mark **outgoing** packets (OUTPUT) using the source port (since outgoing packets come from these ports)
-    run_command("sudo iptables -t mangle -A OUTPUT -p udp --sport 4000 -j MARK --set-mark 1")
-    run_command("sudo iptables -t mangle -A OUTPUT -p udp --sport 5000 -j MARK --set-mark 1")
-    run_command("sudo iptables -t mangle -A OUTPUT -p udp --sport 6000 -j MARK --set-mark 1")
+    run_command("sudo iptables -t mangle -A OUTPUT -p udp --sport 40000:50000 -j MARK --set-mark 1")
 
     # Apply the tc filter to affect only marked packets
     run_command(f"sudo tc filter add dev {interface} parent 1:0 protocol ip prio 1 handle 1 fw flowid 1:1")
