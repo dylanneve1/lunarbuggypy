@@ -1,32 +1,117 @@
+import socket
 import threading
+import random
 import sys
-from buggyudp_movement import movement
+
+from buggyudp_crypto import sign_message, verify_message, generate_nonce
 from buggyudp_soil import soil_sample
-from buggyudp_image import image_server  # Import the image server
+from buggyudp_image import image_server
+from buggyudp_movement import movement
 from buggyudp_settings import settings_server
 
-MOVEMENT_PORT = 4000
-SAMPLE_PORT = 5000
-IMAGE_PORT = 6000
-SETTINGS_PORT = 6500
+AUTH_PORT = 6000
+PORT_RANGE = (40000, 50000)
+USED_PORTS = set()
+open_services = {
+    "soil": set(),
+    "image": set(),
+    "movement": set(),
+    "settings": set()
+}
 
-if __name__ == '__main__':
+SERVICE_MAP = {
+    "soil": soil_sample,
+    "image": image_server,
+    "movement": movement,
+    "settings": settings_server
+}
+
+def get_available_port():
+    while True:
+        port = random.randint(*PORT_RANGE)
+        if port not in USED_PORTS:
+            USED_PORTS.add(port)
+            return port
+
+def launch_service(service_name, mode, port, client_id, addr):
+    service_fn = SERVICE_MAP[service_name]
+    t = threading.Thread(
+        target=service_fn,
+        args=(mode, port, client_id, addr),
+        daemon=True
+    )
+    t.start()
+    open_services[service_name].add(port)
+    print(f"[+] Launched {service_name} service on port {port} for {client_id} at {addr}")
+    return port
+
+def auth_server(mode):
+    if mode == "server":
+        host = "0.0.0.0"
+    elif mode is not None:
+        host = mode
+    else:
+        host = socket.gethostname()
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.bind((host, AUTH_PORT))
+    print(f"[+] Auth server started on port {AUTH_PORT}")
+
+    while True:
+        try:
+            data, addr = sock.recvfrom(1024)
+            valid, plain_msg = verify_message(data)
+            if not valid:
+                print("[-] Invalid message signature.")
+                continue
+
+            parts = plain_msg.split(":")
+            if len(parts) < 2:
+                print("[-] Malformed handshake.")
+                continue
+
+            client_id, command = parts[0], parts[1]
+            if command != "HANDSHAKE":
+                print(f"[-] Invalid command from {addr}")
+                continue
+
+            # Challenge nonce
+            nonce = generate_nonce()
+            sock.sendto(sign_message(f"{client_id}:HANDSHAKE_ACK:{nonce}"), addr)
+
+            # Receive response
+            data, _ = sock.recvfrom(1024)
+            valid, response = verify_message(data)
+            if not valid:
+                print("[-] Invalid handshake response.")
+                continue
+
+            parts = response.split(":")
+            if len(parts) != 3:
+                continue
+            r_id, r_type, r_nonce = parts
+            if r_id != client_id or r_type != "NONCE_RESPONSE" or r_nonce != nonce:
+                print("[-] Nonce mismatch or bad ID.")
+                continue
+
+            print(f"[+] Authenticated client {client_id} at {addr}")
+
+            # Launch services for this client
+            port_mapping = {}
+            for name in SERVICE_MAP:
+                port = get_available_port()
+                port_mapping[name] = port
+                launch_service(name, mode, port, client_id, addr)
+
+            # Send port list to client
+            response_msg = f"{client_id}:SERVICE_PORTS:" + ":".join(f"{k.upper()}={v}" for k, v in port_mapping.items())
+            sock.sendto(sign_message(response_msg), addr)
+
+        except Exception as e:
+            print(f"[!] Auth error: {e}")
+
+if __name__ == "__main__":
     mode = None
-
     if len(sys.argv) > 1:
         mode = sys.argv[1]
-
-    t1 = threading.Thread(target=movement, args=(mode, MOVEMENT_PORT))
-    t2 = threading.Thread(target=soil_sample, args=(mode, SAMPLE_PORT))
-    t3 = threading.Thread(target=image_server, args=(mode, IMAGE_PORT))
-    t4 = threading.Thread(target=settings_server, args=(mode, SETTINGS_PORT))
-
-    t1.start()
-    t2.start()
-    t3.start()
-    t4.start()
-
-    t1.join()
-    t2.join()
-    t3.join()
-    t4.join()
+    auth_server(mode)
