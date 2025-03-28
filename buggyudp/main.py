@@ -2,12 +2,17 @@ import socket
 import multiprocessing
 import random
 import sys
+from collections import defaultdict
 
 from buggyudp_crypto import sign_message, verify_message, generate_nonce
 from buggyudp_soil import soil_sample
 from buggyudp_image import image_server
 from buggyudp_movement import movement
 from buggyudp_settings import settings_server
+
+BLACKLIST = {}
+FAILED_HANDSHAKES = defaultdict(int)
+MAX_FAILED_ATTEMPTS = 10
 
 AUTH_PORT = 6000
 PORT_RANGE = (40000, 50000)
@@ -45,6 +50,12 @@ def launch_service(service_name, mode, port, client_id, addr):
     print(f"[+] Launched {service_name} service on port {port} for {client_id} at {addr}")
     return port
 
+def fail_handshake(ip):
+    FAILED_HANDSHAKES[ip] += 1
+    if FAILED_HANDSHAKES[ip] >= MAX_FAILED_ATTEMPTS and ip not in BLACKLIST:
+        BLACKLIST[ip] = True
+        print(f"[!] Blacklisted IP {ip} after {MAX_FAILED_ATTEMPTS} failed handshakes.")
+
 def auth_server(mode):
     if mode == "server":
         host = "0.0.0.0"
@@ -60,6 +71,9 @@ def auth_server(mode):
     while True:
         try:
             data, addr = sock.recvfrom(1024)
+            ip = addr[0]
+            if ip in BLACKLIST:
+                continue
             valid, plain_msg = verify_message(data)
             if not valid:
                 print("[-] Invalid message signature.")
@@ -68,11 +82,13 @@ def auth_server(mode):
             parts = plain_msg.split(":")
             if len(parts) < 2:
                 print("[-] Malformed handshake.")
+                fail_handshake(ip)
                 continue
 
             client_id, command = parts[0], parts[1]
             if command != "HANDSHAKE":
                 print(f"[-] Invalid command from {addr}")
+                fail_handshake(ip)
                 continue
 
             # Challenge nonce
@@ -84,17 +100,21 @@ def auth_server(mode):
             valid, response = verify_message(data)
             if not valid:
                 print("[-] Invalid handshake response.")
+                fail_handshake(ip)
                 continue
 
             parts = response.split(":")
             if len(parts) != 3:
+                fail_handshake(ip)
                 continue
             r_id, r_type, r_nonce = parts
             if r_id != client_id or r_type != "NONCE_RESPONSE" or r_nonce != nonce:
                 print("[-] Nonce mismatch or bad ID.")
+                fail_handshake(ip)
                 continue
 
             print(f"[+] Authenticated client {client_id} at {addr}")
+            FAILED_HANDSHAKES[ip] = 0;
 
             # Launch services for this client
             port_mapping = {}
