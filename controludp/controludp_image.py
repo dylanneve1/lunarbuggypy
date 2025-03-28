@@ -8,6 +8,7 @@ from controludp_utils import send_with_ack
 
 IMAGE_CHUNK_SIZE = 1024
 SEPARATOR = b"||"  # matches the server's separator
+DFLT_IMG_QUALITY = 50
 
 def receive_image(sock, attempts, client_id):
     print(f"Requesting image... Client ID: {client_id}")
@@ -217,12 +218,24 @@ def image_client(mode, port, client_id):
             command = input("Enter 'get_image' to receive an image, or 'q' to quit: ")
             if command.lower() == 'q':
                 break
+
+            quality = DFLT_IMG_QUALITY  # default image quality
+            if command.startswith("get_image"):
+                parts = command.split(":")
+                if len(parts) == 2:
+                    try:
+                        quality = int(parts[1])
+                        print(f"Requesting image with quality: {quality}")
+                    except ValueError:
+                        print("Invalid quality value, defaulting to 100.")
+                command = f"get_image:{quality}"
+
             # Sign the get_image command before sending it.
             full_command = sign_message(f"{client_id}:{command}")
             if not send_with_ack(sock, full_command, server_addr, f"ACK:TRANSFER_IMAGE:{client_id}"):
                 continue
 
-            if command == "get_image":
+            if command.startswith("get_image"):
                 attempts = 0
                 max_attempts = 3
                 while attempts < max_attempts:

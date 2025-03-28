@@ -20,9 +20,9 @@ clients = {}
 # Global variable to store the last successfully generated image path.
 last_successful_image = None
 
-def image_send(sock, addr, image_path, client_id):
+def image_send(sock, addr, image_path, client_id, quality):
     try:
-        jpeg_data = convert_png_to_jpeg(image_path, quality=50)
+        jpeg_data = convert_png_to_jpeg(image_path, quality=quality)
         jpeg_size = len(jpeg_data)
         stream = io.BytesIO(jpeg_data)
 
@@ -143,7 +143,9 @@ def image_server(mode, port, auth_client_id, auth_addr):
 
             print(f"Received command '{command}' from {client_id} at {addr}")
 
-            if command == "get_image":
+            if command.startswith("get_image:"):
+                _, quality_str = command.split(":")
+                quality = int(quality_str)
                 unique_id = uuid.uuid4().hex
                 image_filename = f"lunar_image_{unique_id}.png"
                 image_path = os.path.join(artifacts_dir, image_filename)
@@ -175,7 +177,7 @@ def image_server(mode, port, auth_client_id, auth_addr):
                 max_resend_attempts = 3
                 while resend_attempts < max_resend_attempts:
                     print(f"Sending image to {client_id}...")
-                    if not image_send(sock, addr, generated_path, client_id):
+                    if not image_send(sock, addr, generated_path, client_id, quality):
                         error_msg = sign_message(f"{client_id}:TRANSFER_ERROR")
                         sock.sendto(error_msg, addr)
                         resend_attempts += 1
