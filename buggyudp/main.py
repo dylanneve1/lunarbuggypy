@@ -1,5 +1,5 @@
 import socket
-import threading
+import multiprocessing
 import random
 import sys
 
@@ -35,12 +35,12 @@ def get_available_port():
 
 def launch_service(service_name, mode, port, client_id, addr):
     service_fn = SERVICE_MAP[service_name]
-    t = threading.Thread(
+    p = multiprocessing.Process(
         target=service_fn,
         args=(mode, port, client_id, addr),
         daemon=True
     )
-    t.start()
+    p.start()
     open_services[service_name].add(port)
     print(f"[+] Launched {service_name} service on port {port} for {client_id} at {addr}")
     return port
@@ -111,6 +111,7 @@ def auth_server(mode):
             print(f"[!] Auth error: {e}")
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
     mode = None
     if len(sys.argv) > 1:
         mode = sys.argv[1]
