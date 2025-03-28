@@ -27,7 +27,7 @@ def receive_image(sock, attempts, client_id):
                 data, addr = sock.recvfrom(1024)
             except socket.timeout:
                 print("Timeout waiting for start packet.")
-                return False
+                continue
 
             valid_dec, plain_decoded = verify_message(data)
             if not valid_dec:
@@ -225,7 +225,6 @@ def image_client(mode, port, client_id):
                 if len(parts) == 2:
                     try:
                         quality = int(parts[1])
-                        print(f"Requesting image with quality: {quality}")
                     except ValueError:
                         print("Invalid quality value, defaulting to 100.")
                 command = f"get_image:{quality}"
