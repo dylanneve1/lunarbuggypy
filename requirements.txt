@@ -1,2 +1,3 @@
 google.genai==1.7.0
 pillow==11.1.0
+crytography==44.0.2
