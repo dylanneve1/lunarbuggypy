@@ -9,6 +9,9 @@ from buggyudp_soil import soil_sample
 from buggyudp_image import image_server
 from buggyudp_movement import movement
 from buggyudp_settings import settings_server
+from buggyudp_intercoms_recv import listen
+from buggyudp_intercoms_search import intercom
+
 
 BLACKLIST = {}
 FAILED_HANDSHAKES = defaultdict(int)
@@ -135,4 +138,15 @@ if __name__ == "__main__":
     mode = None
     if len(sys.argv) > 1:
         mode = sys.argv[1]
+    # Start intercoms services
+    listen = multiprocessing.Process(
+        target=listen,
+        daemon=True
+    )
+    listen.start()
+    intercom = multiprocessing.Process(
+        target=intercom,
+        daemon=True
+    )
+    intercom.start()
     auth_server(mode)

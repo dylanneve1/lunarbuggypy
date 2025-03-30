@@ -1,8 +1,8 @@
 import socket
 def listen():
-    host = "192.168.1.15"
+    host = "10.237.0.222"
     print("Host IP" + host)
-    port = 6060
+    port = 60060
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.bind((host, port))
     print("Listening for others on port:" + str(port))
