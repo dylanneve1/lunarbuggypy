@@ -3,10 +3,10 @@ def find_others():
     host = socket.gethostname()
     port = 6060
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    MULTICAST_IP = "10.67.50."
+    MULTICAST_IP = "10.237.0."
     sock.settimeout(0.2)
 
-    for i in range (0, 255): #Sending message to each IP in DHCP range
+    for i in range (2, 255): #Sending message to each IP in DHCP range
             try:
                 msg = b"anyone there?"
                 add = MULTICAST_IP + str(i)
