@@ -18,7 +18,7 @@ def intercom():
     finally:
          sock2.close()
 def find_others():
-    host = "10.237.0.222"
+    host = "10.237.0.22"
     print("Searching for other buggies")
     port = 60060
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)

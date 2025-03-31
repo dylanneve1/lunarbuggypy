@@ -1,6 +1,6 @@
 import socket
 def listen():
-    host = "10.237.0.222"
+    host = "10.237.0.22"
     print("Host IP" + host)
     port = 60060
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
