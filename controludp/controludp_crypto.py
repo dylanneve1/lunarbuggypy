@@ -5,18 +5,32 @@ import socket
 from cryptography.fernet import Fernet
 import base64
 
+# Secret key for HMAC
 SECRET_KEY = b"458F225A651BB28E373CC3237C42B"
+
+# Seperator used when appending signature
 SEPARATOR = "|||"
 
 # Generate a 32-byte key for Fernet from the SECRET_KEY (by padding or hashing)
 FERNET_KEY = base64.urlsafe_b64encode(hashlib.sha256(SECRET_KEY).digest())
 fernet = Fernet(FERNET_KEY)
 
+# ------------------------------------------------------------------------------
+# Function: generate_secure_client_id
+# ------------------------------------------------------------------------------
+# Generates a random client ID using UUID
+# ------------------------------------------------------------------------------
 def generate_secure_client_id():
     """Generate a new dynamic secure client ID as a hex string."""
     new_id = uuid.uuid4().hex
     return new_id
 
+# ------------------------------------------------------------------------------
+# Function: sign_message
+# ------------------------------------------------------------------------------
+# Signs and encrypts a message using HMAC for signature and Fernet for encrypti-
+# on. Returns the encrypted data in bytes.
+# ------------------------------------------------------------------------------
 def sign_message(message):
     """Append HMAC signature to the message.
     The returned format is: message:signature
@@ -30,6 +44,12 @@ def sign_message(message):
     encrypted = fernet.encrypt(signed_message.encode())
     return encrypted
 
+# ------------------------------------------------------------------------------
+# Function: verify_message
+# ------------------------------------------------------------------------------
+# Decrypts and verifies a signed message using HMAC for signature and Fernet for
+# decryption. Returns message validity as well as plain text message if valid.
+# ------------------------------------------------------------------------------
 def verify_message(encrypted_signed_message):
     """Verify HMAC signature of the signed_message.
     Returns (True, original_message) if valid, otherwise (False, original_message).
@@ -49,6 +69,12 @@ def verify_message(encrypted_signed_message):
     except Exception:
         return False, None
 
+# ------------------------------------------------------------------------------
+# Function: perform_handshake_and_get_ports
+# ------------------------------------------------------------------------------
+# Takes mode and auth_port as argument, performs a handshake with the server and
+# on successful authentication returns the opened service ports.
+# ------------------------------------------------------------------------------
 def perform_handshake_and_get_ports(mode, auth_port):
     if mode == "server":
         host = "46.7.192.25"

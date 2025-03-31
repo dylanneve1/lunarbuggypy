@@ -2,6 +2,12 @@ import socket
 from controludp_crypto import generate_secure_client_id, sign_message, verify_message
 from controludp_utils import get_input, send_with_ack
 
+# ------------------------------------------------------------------------------
+# Function: movement
+# ------------------------------------------------------------------------------
+# Takes mode, port and client ID as argument. Allows the user to send commands 
+# related to movement to the server.
+# ------------------------------------------------------------------------------
 def movement(mode, port, client_id):
     if mode == "server":
         host = "46.7.192.25"
