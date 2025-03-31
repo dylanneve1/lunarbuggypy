@@ -20,9 +20,9 @@ clients = {}
 # Global variable to store the last successfully generated image path.
 last_successful_image = None
 
-def image_send(sock, addr, image_path, client_id):
+def image_send(sock, addr, image_path, client_id, quality):
     try:
-        jpeg_data = convert_png_to_jpeg(image_path, quality=50)
+        jpeg_data = convert_png_to_jpeg(image_path, quality=quality)
         jpeg_size = len(jpeg_data)
         stream = io.BytesIO(jpeg_data)
 
@@ -88,7 +88,7 @@ def image_send(sock, addr, image_path, client_id):
         print(f"Error in image_send for {client_id}: {e}")
         return False
 
-def image_server(mode, port):
+def image_server(mode, port, auth_client_id, auth_addr):
     global last_successful_image
     clients = set()
     client_ip_map = {}
@@ -102,7 +102,6 @@ def image_server(mode, port):
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
     sock.bind((host, port))
-    print("UDP Image Server started on port", port)
 
     artifacts_dir = "artifacts"
     os.makedirs(artifacts_dir, exist_ok=True)
@@ -127,60 +126,26 @@ def image_server(mode, port):
 
             client_id, command = parts
 
-            # Handle handshake
-            if command == "HANDSHAKE":
-                print(f"Received handshake from {client_id} at {addr}")
-                nonce = generate_nonce()
-                handshake_ack = sign_message(f"{client_id}:HANDSHAKE_ACK:{nonce}")
-                sock.sendto(handshake_ack, addr)
-
-                try:
-                    data, addr = sock.recvfrom(1024)
-                    valid, plain_message = verify_message(data)
-                    if not valid:
-                        print("Received message with invalid signature, ignoring.")
-                        continue
-
-                    parts = plain_message.split(":")
-                    if len(parts) < 3:
-                        print("Invalid message format in handshake response, ignoring.")
-                        continue
-
-                    response_id, response_type, response_nonce = parts
-                    if response_id != client_id or response_type != "NONCE_RESPONSE" or response_nonce != nonce:
-                        print("Nonce mismatch or client ID mismatch, handshake failed.")
-                        continue
-
-                    print(f"Client {client_id} successfully authenticated via nonce challenge.")
-                    clients.add(client_id)
-                    client_ip_map[client_id] = addr
-                    handshake_success = sign_message(f"{client_id}:HANDSHAKE_SUCCESS")
-                    sock.sendto(handshake_success, addr)
-                    continue  # Exit to wait for next message after handshake
-
-                except socket.timeout:
-                    print("Timeout waiting for client handshake response.")
-                    continue
-
-            if client_id not in clients:
+            if client_id != auth_client_id:
                 print(f"ClientID not authenticated, ignoring message from {addr}.")
                 sock.sendto(sign_message(f"{client_id}:NO_AUTH"), addr)
                 continue
 
-            expected_addr = client_ip_map.get(client_id)
-            if expected_addr != addr:
-                print(f"Client ID {client_id} sent message from wrong IP {addr}, expected {expected_addr}. Possible spoofing attempt.")
+            if addr[0] != auth_addr[0]:
+                print(f"Client ID {client_id} sent message from wrong IP {addr}, expected {auth_addr}. Possible spoofing attempt.")
                 sock.sendto(sign_message(f"{client_id}:NO_AUTH"), addr)
                 continue
 
             if command == "GOODBYE":
                 sock.sendto(sign_message(f"{client_id}:GOODBYE_ACK"), addr)
                 print(f"Client {client_id} said goodbye and disconnected on port {port}")
-                clients.remove(client_id)
+                break
 
             print(f"Received command '{command}' from {client_id} at {addr}")
 
-            if command == "get_image":
+            if command.startswith("get_image:"):
+                _, quality_str = command.split(":")
+                quality = int(quality_str)
                 unique_id = uuid.uuid4().hex
                 image_filename = f"lunar_image_{unique_id}.png"
                 image_path = os.path.join(artifacts_dir, image_filename)
@@ -212,7 +177,7 @@ def image_server(mode, port):
                 max_resend_attempts = 3
                 while resend_attempts < max_resend_attempts:
                     print(f"Sending image to {client_id}...")
-                    if not image_send(sock, addr, generated_path, client_id):
+                    if not image_send(sock, addr, generated_path, client_id, quality):
                         error_msg = sign_message(f"{client_id}:TRANSFER_ERROR")
                         sock.sendto(error_msg, addr)
                         resend_attempts += 1

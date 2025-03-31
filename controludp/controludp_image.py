@@ -3,11 +3,12 @@ import os
 import uuid
 import hashlib
 import time
-from controludp_crypto import generate_secure_client_id, sign_message, verify_message, handshake_handler
+from controludp_crypto import generate_secure_client_id, sign_message, verify_message
 from controludp_utils import send_with_ack
 
 IMAGE_CHUNK_SIZE = 1024
 SEPARATOR = b"||"  # matches the server's separator
+DFLT_IMG_QUALITY = 50
 
 def receive_image(sock, attempts, client_id):
     print(f"Requesting image... Client ID: {client_id}")
@@ -26,7 +27,7 @@ def receive_image(sock, attempts, client_id):
                 data, addr = sock.recvfrom(1024)
             except socket.timeout:
                 print("Timeout waiting for start packet.")
-                return False
+                continue
 
             valid_dec, plain_decoded = verify_message(data)
             if not valid_dec:
@@ -200,7 +201,7 @@ def receive_image(sock, attempts, client_id):
         print(f"Error receiving image: {e}")
         return False
 
-def image_client(mode, port):
+def image_client(mode, port, client_id):
     if mode == "server":
         host = "46.7.192.25"
     elif mode is not None:
@@ -209,28 +210,31 @@ def image_client(mode, port):
         host = socket.gethostname()
     server_addr = (host, port)
     
-    client_id = generate_secure_client_id()
-
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
     sock.settimeout(5)
-
-    while handshake_handler(client_id, sock, server_addr) == False:
-        print(f"Handshake failed. {server_addr} is not responding.")
     
     try:
         while True:
             command = input("Enter 'get_image' to receive an image, or 'q' to quit: ")
             if command.lower() == 'q':
-                full_command = f"{client_id}:GOODBYE"
-                if send_with_ack(sock, sign_message(full_command), server_addr, expected_ack=f"{client_id}:GOODBYE_ACK"):
-                    print("Goodbye acknowledged.")
                 break
+
+            quality = DFLT_IMG_QUALITY  # default image quality
+            if command.startswith("get_image"):
+                parts = command.split(":")
+                if len(parts) == 2:
+                    try:
+                        quality = int(parts[1])
+                    except ValueError:
+                        print("Invalid quality value, defaulting to 100.")
+                command = f"get_image:{quality}"
+
             # Sign the get_image command before sending it.
             full_command = sign_message(f"{client_id}:{command}")
             if not send_with_ack(sock, full_command, server_addr, f"ACK:TRANSFER_IMAGE:{client_id}"):
                 continue
 
-            if command == "get_image":
+            if command.startswith("get_image"):
                 attempts = 0
                 max_attempts = 3
                 while attempts < max_attempts:

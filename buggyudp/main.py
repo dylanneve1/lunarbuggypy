@@ -1,32 +1,138 @@
-import threading
+import socket
+import multiprocessing
+import random
 import sys
-from buggyudp_movement import movement
+from collections import defaultdict
+
+from buggyudp_crypto import sign_message, verify_message, generate_nonce
 from buggyudp_soil import soil_sample
-from buggyudp_image import image_server  # Import the image server
+from buggyudp_image import image_server
+from buggyudp_movement import movement
 from buggyudp_settings import settings_server
 
-MOVEMENT_PORT = 4000
-SAMPLE_PORT = 5000
-IMAGE_PORT = 6000
-SETTINGS_PORT = 6500
+BLACKLIST = {}
+FAILED_HANDSHAKES = defaultdict(int)
+MAX_FAILED_ATTEMPTS = 10
 
-if __name__ == '__main__':
+AUTH_PORT = 6000
+PORT_RANGE = (40000, 50000)
+USED_PORTS = set()
+open_services = {
+    "soil": set(),
+    "image": set(),
+    "movement": set(),
+    "settings": set()
+}
+
+SERVICE_MAP = {
+    "soil": soil_sample,
+    "image": image_server,
+    "movement": movement,
+    "settings": settings_server
+}
+
+def get_available_port():
+    while True:
+        port = random.randint(*PORT_RANGE)
+        if port not in USED_PORTS:
+            USED_PORTS.add(port)
+            return port
+
+def launch_service(service_name, mode, port, client_id, addr):
+    service_fn = SERVICE_MAP[service_name]
+    p = multiprocessing.Process(
+        target=service_fn,
+        args=(mode, port, client_id, addr),
+        daemon=True
+    )
+    p.start()
+    open_services[service_name].add(port)
+    print(f"[+] Launched {service_name} service on port {port} for {client_id} at {addr}")
+    return port
+
+def fail_handshake(ip):
+    FAILED_HANDSHAKES[ip] += 1
+    if FAILED_HANDSHAKES[ip] >= MAX_FAILED_ATTEMPTS and ip not in BLACKLIST:
+        BLACKLIST[ip] = True
+        print(f"[!] Blacklisted IP {ip} after {MAX_FAILED_ATTEMPTS} failed handshakes.")
+
+def auth_server(mode):
+    if mode == "server":
+        host = "0.0.0.0"
+    elif mode is not None:
+        host = mode
+    else:
+        host = socket.gethostname()
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.bind((host, AUTH_PORT))
+    print(f"[+] Auth server started on port {AUTH_PORT}")
+
+    while True:
+        try:
+            data, addr = sock.recvfrom(1024)
+            ip = addr[0]
+            if ip in BLACKLIST:
+                continue
+            valid, plain_msg = verify_message(data)
+            if not valid:
+                print("[-] Invalid message signature.")
+                continue
+
+            parts = plain_msg.split(":")
+            if len(parts) < 2:
+                print("[-] Malformed handshake.")
+                fail_handshake(ip)
+                continue
+
+            client_id, command = parts[0], parts[1]
+            if command != "HANDSHAKE":
+                print(f"[-] Invalid command from {addr}")
+                fail_handshake(ip)
+                continue
+
+            # Challenge nonce
+            nonce = generate_nonce()
+            sock.sendto(sign_message(f"{client_id}:HANDSHAKE_ACK:{nonce}"), addr)
+
+            # Receive response
+            data, _ = sock.recvfrom(1024)
+            valid, response = verify_message(data)
+            if not valid:
+                print("[-] Invalid handshake response.")
+                fail_handshake(ip)
+                continue
+
+            parts = response.split(":")
+            if len(parts) != 3:
+                fail_handshake(ip)
+                continue
+            r_id, r_type, r_nonce = parts
+            if r_id != client_id or r_type != "NONCE_RESPONSE" or r_nonce != nonce:
+                print("[-] Nonce mismatch or bad ID.")
+                fail_handshake(ip)
+                continue
+
+            print(f"[+] Authenticated client {client_id} at {addr}")
+            FAILED_HANDSHAKES[ip] = 0;
+
+            # Launch services for this client
+            port_mapping = {}
+            for name in SERVICE_MAP:
+                port = get_available_port()
+                port_mapping[name] = port
+                launch_service(name, mode, port, client_id, addr)
+
+            # Send port list to client
+            response_msg = f"{client_id}:SERVICE_PORTS:" + ":".join(f"{k.upper()}={v}" for k, v in port_mapping.items())
+            sock.sendto(sign_message(response_msg), addr)
+
+        except Exception as e:
+            print(f"[!] Auth error: {e}")
+
+if __name__ == "__main__":
+    multiprocessing.freeze_support()
     mode = None
-
     if len(sys.argv) > 1:
         mode = sys.argv[1]
-
-    t1 = threading.Thread(target=movement, args=(mode, MOVEMENT_PORT))
-    t2 = threading.Thread(target=soil_sample, args=(mode, SAMPLE_PORT))
-    t3 = threading.Thread(target=image_server, args=(mode, IMAGE_PORT))
-    t4 = threading.Thread(target=settings_server, args=(mode, SETTINGS_PORT))
-
-    t1.start()
-    t2.start()
-    t3.start()
-    t4.start()
-
-    t1.join()
-    t2.join()
-    t3.join()
-    t4.join()
+    auth_server(mode)

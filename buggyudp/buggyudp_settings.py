@@ -27,14 +27,10 @@ def enable_moon_simulation(interface="wlan0"):
     run_command(f"sudo tc qdisc add dev {interface} parent 1:1 handle 10: netem delay 2400ms 50ms loss 3% corrupt 5% reorder 10% gap 5 rate 2mbit")
 
     # Use iptables to mark **incoming** packets (PREROUTING)
-    run_command("sudo iptables -t mangle -A PREROUTING -p udp --dport 4000 -j MARK --set-mark 1")
-    run_command("sudo iptables -t mangle -A PREROUTING -p udp --dport 5000 -j MARK --set-mark 1")
-    run_command("sudo iptables -t mangle -A PREROUTING -p udp --dport 6000 -j MARK --set-mark 1")
+    run_command("sudo iptables -t mangle -A PREROUTING -p udp --dport 40000:50000 -j MARK --set-mark 1")
 
     # Use iptables to mark **outgoing** packets (OUTPUT) using the source port (since outgoing packets come from these ports)
-    run_command("sudo iptables -t mangle -A OUTPUT -p udp --sport 4000 -j MARK --set-mark 1")
-    run_command("sudo iptables -t mangle -A OUTPUT -p udp --sport 5000 -j MARK --set-mark 1")
-    run_command("sudo iptables -t mangle -A OUTPUT -p udp --sport 6000 -j MARK --set-mark 1")
+    run_command("sudo iptables -t mangle -A OUTPUT -p udp --sport 40000:50000 -j MARK --set-mark 1")
 
     # Apply the tc filter to affect only marked packets
     run_command(f"sudo tc filter add dev {interface} parent 1:0 protocol ip prio 1 handle 1 fw flowid 1:1")
@@ -49,7 +45,7 @@ def disable_moon_simulation(interface="wlan0"):
     # Flush iptables rules (PREROUTING and OUTPUT)
     run_command("sudo iptables -t mangle -F")
 
-def settings_server(mode, port):
+def settings_server(mode, port, auth_client_id, auth_addr):
     """UDP server to enable or disable the Moon simulation remotely."""
     clients = set()
     client_ip_map = {}
@@ -63,8 +59,6 @@ def settings_server(mode, port):
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
     sock.bind((host, port))
-
-    print(f"UDP Settings Server started on port {port}")
 
     try:
         while True:
@@ -81,61 +75,23 @@ def settings_server(mode, port):
                 continue
             client_id, command = parts
 
-            if command == "HANDSHAKE":
-                print(f"Received handshake from {client_id} at {addr}")
-                nonce = generate_nonce()
-                handshake_ack = sign_message(f"{client_id}:HANDSHAKE_ACK:{nonce}")
-                sock.sendto(handshake_ack, addr)
-
-                try:
-                    data, addr = sock.recvfrom(1024)
-                    valid, plain_message = verify_message(data)
-                    if not valid:
-                        print("Received message with invalid signature, ignoring.")
-                        continue
-
-                    parts = plain_message.split(":")
-                    if len(parts) < 3:
-                        print("Invalid message format in handshake response, ignoring.")
-                        continue
-
-                    response_id, response_type, response_nonce = parts
-                    if response_id != client_id or response_type != "NONCE_RESPONSE" or response_nonce != nonce:
-                        print("Nonce mismatch or client ID mismatch, handshake failed.")
-                        continue
-
-                    print(f"Client {client_id} successfully authenticated via nonce challenge.")
-                    clients.add(client_id)
-                    client_ip_map[client_id] = addr
-                    handshake_success = sign_message(f"{client_id}:HANDSHAKE_SUCCESS")
-                    sock.sendto(handshake_success, addr)
-                    continue  # Exit to wait for next message after handshake
-
-                except socket.timeout:
-                    print("Timeout waiting for client handshake response.")
-                    continue
-
-            if client_id not in clients:
+            if client_id != auth_client_id:
                 print(f"ClientID not authenticated, ignoring message from {addr}.")
                 sock.sendto(sign_message(f"{client_id}:NO_AUTH"), addr)
                 continue
 
-            expected_addr = client_ip_map.get(client_id)
-            if expected_addr != addr:
-                print(f"Client ID {client_id} sent message from wrong IP {addr}, expected {expected_addr}. Possible spoofing attempt.")
+            if addr[0] != auth_addr[0]:
+                print(f"Client ID {client_id} sent message from wrong IP {addr}, expected {auth_addr}. Possible spoofing attempt.")
                 sock.sendto(sign_message(f"{client_id}:NO_AUTH"), addr)
                 continue
 
             if command == "GOODBYE":
                 sock.sendto(sign_message(f"{client_id}:GOODBYE_ACK"), addr)
                 print(f"Client {client_id} said goodbye and disconnected on port {port}")
-                clients.remove(client_id)
+                break
 
             response = None
-            if command.lower() == 'q':
-                print("Quit command received. Shutting down settings server.")
-                break
-            elif command == 'simulation_on':
+            if command == 'simulation_on':
                 if mode == "server":
                     enable_moon_simulation()
                 response = "ACK:SIM_ON"

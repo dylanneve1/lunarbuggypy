@@ -49,33 +49,57 @@ def verify_message(encrypted_signed_message):
     except Exception:
         return False, None
 
-def handshake_handler(client_id, sock, server_addr):
-    from controludp_utils import send_with_ack
-    # Step 1: Send initial handshake request
-    handshake_msg = sign_message(f"{client_id}:HANDSHAKE")
-    sock.settimeout(5)
-    sock.sendto(handshake_msg, server_addr)
-    try:
-        # Step 2: Receive nonce challenge from server
-        data, _ = sock.recvfrom(1024)
-        valid, challenge_msg = verify_message(data)
-        if not valid:
-            print("Invalid challenge from server.")
-            return False
-        parts = challenge_msg.split(":")
-        if len(parts) < 3 or parts[0] != client_id or parts[1] != "HANDSHAKE_ACK":
-            print("Malformed handshake challenge.")
-            return False
-        nonce = parts[2]
+def perform_handshake_and_get_ports(mode, auth_port):
+    if mode == "server":
+        host = "46.7.192.25"
+    elif mode is not None:
+        host = mode
+    else:
+        host = socket.gethostname()
 
-        # Step 3: Respond to nonce challenge using send_with_ack
-        challenge_response = sign_message(f"{client_id}:NONCE_RESPONSE:{nonce}")
-        if send_with_ack(sock, challenge_response, server_addr, expected_ack=f"{client_id}:HANDSHAKE_SUCCESS"):
-            print("Handshake acknowledged.")
-            return True
-        else:
-            print("Failed to receive ACK for handshake.")
-            return False
+    server_addr = (host, auth_port)
+    client_id = generate_secure_client_id()
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.settimeout(5)
+
+    try:
+        # Step 1: Send HANDSHAKE
+        sock.sendto(sign_message(f"{client_id}:HANDSHAKE"), server_addr)
+
+        # Step 2: Receive challenge
+        data, _ = sock.recvfrom(1024)
+        valid, msg = verify_message(data)
+        if not valid or not msg.startswith(f"{client_id}:HANDSHAKE_ACK:"):
+            print("[-] Invalid handshake ack.")
+            return None, None
+
+        nonce = msg.split(":")[2]
+
+        # Step 3: Send NONCE_RESPONSE
+        sock.sendto(sign_message(f"{client_id}:NONCE_RESPONSE:{nonce}"), server_addr)
+
+        # Step 4: Receive port map
+        data, _ = sock.recvfrom(1024)
+        valid, msg = verify_message(data)
+        if not valid or not msg.startswith(f"{client_id}:SERVICE_PORTS:"):
+            print("[-] Failed to receive service ports.")
+            return None, None
+
+        port_payload = msg.split(":", 2)[2]
+        port_map = {}
+        for entry in port_payload.split(":"):
+            k, v = entry.split("=")
+            port_map[k] = int(v)
+
+        print(f"[+] Authenticated. Service ports: {port_map}")
+        return client_id, port_map
+
     except socket.timeout:
-        print("Handshake timeout.")
-        return False
+        print("[-] Auth server timed out.")
+    except Exception as e:
+        print(f"[!] Error during handshake: {e}")
+    finally:
+        sock.close()
+
+    return None, None

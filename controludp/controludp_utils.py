@@ -1,5 +1,5 @@
 import socket
-from controludp_crypto import verify_message
+from controludp_crypto import verify_message, sign_message
 
 def send_with_ack(sock, packet, addr, expected_ack, max_retries=3, timeout=3):
     original_timeout = sock.gettimeout()
@@ -27,3 +27,33 @@ def get_input():
     while not command:
         command = input("Please Input Command: ")
     return command
+
+def send_goodbye_to_all(mode, client_id, port_map):
+    if mode == "server":
+        host = "46.7.192.25"
+    elif mode:
+        host = mode
+    else:
+        host = socket.gethostname()
+
+    for service_name, port in port_map.items():
+        try:
+            addr = (host, port)
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.settimeout(3)
+
+            goodbye_msg = sign_message(f"{client_id}:GOODBYE")
+            expected_ack = f"{client_id}:GOODBYE_ACK"
+
+            print(f"[-] Sending GOODBYE to {service_name} on port {port}...")
+
+            success = send_with_ack(sock, goodbye_msg, addr, expected_ack)
+
+            if success:
+                print(f"[✓] {service_name} on port {port} acknowledged shutdown.")
+            else:
+                print(f"[!] {service_name} on port {port} failed to acknowledge after retries.")
+
+            sock.close()
+        except Exception as e:
+            print(f"[!] Error shutting down {service_name} on port {port}: {e}")
