@@ -41,7 +41,7 @@ if __name__ == '__main__':
             case '4':
                 settings_client(mode, port_map['SETTINGS'], client_id)
             case '5':
-                intercom()
+                intercom(mode)
 
             case 'exit':
                 print("Program Terminating")

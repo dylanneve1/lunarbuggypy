@@ -1,9 +1,14 @@
 import socket
 from controludp_utils import get_input
 
-def intercom():
-    host = socket.gethostname()
-    port = 30000
+def intercom(mode):
+    if mode == "server":
+        host = "46.7.192.25"
+    elif mode is not None:
+        host = mode
+    else:
+        host = socket.gethostname()
+    port = 45000
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     server_addr = (host, port)

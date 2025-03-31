@@ -2,7 +2,7 @@ import socket
 
 def intercom():
     host = "0.0.0.0"
-    port = 30000
+    port = 45000
     sock2 = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock2.bind((host, port))
     print("UDP Intercom Server started on port", port)
