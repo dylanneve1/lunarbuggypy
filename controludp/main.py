@@ -1,7 +1,7 @@
 import sys
 from controludp_crypto import perform_handshake_and_get_ports
 from controludp_movement import movement
-from controludp_soil import soil_sample
+from controludp_soil import soil_client
 from controludp_intercom import intercom
 from controludp_soil import soil_client
 from controludp_image import image_client
