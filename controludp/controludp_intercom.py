@@ -7,7 +7,7 @@ def intercom():
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     server_addr = (host, port)
-    sock.settimeout(100)
+    sock.settimeout(5)
 
     try:
         while True:
