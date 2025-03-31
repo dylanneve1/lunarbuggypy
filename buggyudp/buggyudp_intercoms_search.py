@@ -13,7 +13,7 @@ def intercom():
             print(f"Received from {adr}:{msg}")     #If we get a response, then output
             if(msg != 'q'):
                 response = find_others()            #Get list of all IPs that have a buggy on them
-                res = ''.join(str(re) for re in response)
+                res = ','.join(str(re) for re in response)
                 sock2.sendto(res.encode(), adr)     #Send this list back to the control on earth
             if(msg == 'q'):
                  continue
