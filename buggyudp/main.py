@@ -144,7 +144,7 @@ def auth_server(mode):
                 continue
 
             print(f"[+] Authenticated client {client_id} at {addr}")
-            FAILED_HANDSHAKES[ip] = 0;
+            FAILED_HANDSHAKES[ip] = 0
 
             # Launch services for this client
             port_mapping = {}
