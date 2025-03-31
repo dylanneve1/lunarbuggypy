@@ -1,7 +1,7 @@
 import socket
 
 def intercom():
-    host = socket.gethostname()
+    host = "0.0.0.0"
     port = 30000
     sock2 = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock2.bind((host, port))
