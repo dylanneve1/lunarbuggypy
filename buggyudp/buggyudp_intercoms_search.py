@@ -25,7 +25,8 @@ def find_others():
     MULTICAST_IP = "10.237.0."
     sock.settimeout(3)
     foundIPs = []
-    for i in range (220, 230): #Sending message to each IP in DHCP range
+
+    for i in range (160, 254): #Sending message to each IP in DHCP range
             try:
                 msg = b"anyone there?"
                 add = MULTICAST_IP + str(i)
