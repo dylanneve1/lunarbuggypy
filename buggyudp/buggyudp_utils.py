@@ -20,7 +20,7 @@ def send_with_ack(sock, packet, addr, expected_ack, max_retries=3, timeout=3):
             ack, _ = sock.recvfrom(1024)
             valid, plain_ack = verify_message(ack)
             if not valid:
-                print(f"Invalid ACK signature: {ack_str}")
+                print(f"Invalid ACK signature.")
                 continue
             if plain_ack == expected_ack:
                 print(f"Received expected ACK: {plain_ack}")
