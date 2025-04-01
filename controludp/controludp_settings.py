@@ -2,6 +2,12 @@ import socket
 from controludp_crypto import generate_secure_client_id, sign_message, verify_message
 from controludp_utils import send_with_ack
 
+# ------------------------------------------------------------------------------
+# Function: settings_client
+# ------------------------------------------------------------------------------
+# Takes mode, port and client ID as argument. Allows the user to send commands 
+# related to the moon simulation.
+# ------------------------------------------------------------------------------
 def settings_client(mode, port, client_id):
     # Determine server host: if mode=="server", use production server IP; otherwise, use provided mode or local hostname.
     if mode == "server":

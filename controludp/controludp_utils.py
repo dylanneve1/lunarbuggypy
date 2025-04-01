@@ -1,6 +1,12 @@
 import socket
 from controludp_crypto import verify_message, sign_message
 
+# ------------------------------------------------------------------------------
+# Function: send_with_ack
+# ------------------------------------------------------------------------------
+# Takes in a socket, host address, port and expected acknowledgement, uses defa-
+# ult timeout of 3s and max retries of 3.
+# ------------------------------------------------------------------------------
 def send_with_ack(sock, packet, addr, expected_ack, max_retries=3, timeout=3):
     original_timeout = sock.gettimeout()
     sock.settimeout(timeout)
@@ -22,12 +28,23 @@ def send_with_ack(sock, packet, addr, expected_ack, max_retries=3, timeout=3):
     sock.settimeout(original_timeout)
     return False
 
+# ------------------------------------------------------------------------------
+# Function: get_input
+# ------------------------------------------------------------------------------
+# Gets an input command using input()
+# ------------------------------------------------------------------------------
 def get_input():
     command = input("Please Input Command: ")
     while not command:
         command = input("Please Input Command: ")
     return command
 
+# ------------------------------------------------------------------------------
+# Function: send_goodbye_to_all
+# ------------------------------------------------------------------------------
+# Says goodbye to all ports opened for client when existing, to make sure server
+# closes them as transaction is now over. Make sure we receieve ACK.
+# ------------------------------------------------------------------------------
 def send_goodbye_to_all(mode, client_id, port_map):
     if mode == "server":
         host = "46.7.192.25"

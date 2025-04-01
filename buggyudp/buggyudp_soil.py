@@ -1,9 +1,14 @@
 import socket
 from buggyudp_crypto import sign_message, verify_message, generate_nonce
 
+# ------------------------------------------------------------------------------
+# Function: soil_sample
+# ------------------------------------------------------------------------------
+# Takes in a host address (mode), port and authenticated address and client. Li-
+# stens for messages, only accepting from the authenticated client and address.
+# Waits for soil or air sampling commands or GOODBYE command.
+# ------------------------------------------------------------------------------
 def soil_sample(mode, port, auth_client_id, auth_addr):
-    clients = set()
-    client_ip_map = {}
 
     if mode == "server":
         host = "0.0.0.0"
@@ -17,7 +22,16 @@ def soil_sample(mode, port, auth_client_id, auth_addr):
 
     try:
         while True:
-            data, addr = sock.recvfrom(1024)
+            try:
+                data, addr = sock.recvfrom(1024)
+            except Exception as e:
+                print(f"Error receiving command: {e}")
+                continue
+
+            if addr[0] != auth_addr[0]:
+                print(f"Received message from wrong IP {addr}, expected {auth_addr}. Possible spoofing attempt.")
+                continue
+
             valid, plain_message = verify_message(data)
             if not valid:
                 print("Received message with invalid signature, ignoring.")
@@ -33,11 +47,6 @@ def soil_sample(mode, port, auth_client_id, auth_addr):
 
             if client_id != auth_client_id:
                 print(f"ClientID not authenticated, ignoring message from {addr}.")
-                sock.sendto(sign_message(f"{client_id}:NO_AUTH"), addr)
-                continue
-
-            if addr[0] != auth_addr[0]:
-                print(f"Client ID {client_id} sent message from wrong IP {addr}, expected {auth_addr}. Possible spoofing attempt.")
                 sock.sendto(sign_message(f"{client_id}:NO_AUTH"), addr)
                 continue
 

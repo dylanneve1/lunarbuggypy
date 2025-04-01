@@ -4,6 +4,12 @@ import time
 import io
 from buggyudp_crypto import sign_message, verify_message
 
+# ------------------------------------------------------------------------------
+# Function: send_with_ack
+# ------------------------------------------------------------------------------
+# Takes in a socket, host address, port and expected acknowledgement, uses defa-
+# ult timeout of 3s and max retries of 3.
+# ------------------------------------------------------------------------------
 def send_with_ack(sock, packet, addr, expected_ack, max_retries=3, timeout=3):
     original_timeout = sock.gettimeout()
     sock.settimeout(timeout)
@@ -14,7 +20,7 @@ def send_with_ack(sock, packet, addr, expected_ack, max_retries=3, timeout=3):
             ack, _ = sock.recvfrom(1024)
             valid, plain_ack = verify_message(ack)
             if not valid:
-                print(f"Invalid ACK signature: {ack_str}")
+                print(f"Invalid ACK signature.")
                 continue
             if plain_ack == expected_ack:
                 print(f"Received expected ACK: {plain_ack}")
@@ -29,6 +35,12 @@ def send_with_ack(sock, packet, addr, expected_ack, max_retries=3, timeout=3):
     sock.settimeout(original_timeout)
     return False
 
+# ------------------------------------------------------------------------------
+# Function: convert_png_to_jpeg
+# ------------------------------------------------------------------------------
+# Takes in an image and quality, using 75% as default, re-encodes the image to
+# jpeg format using the specified quality and returns the data in bytes.
+# ------------------------------------------------------------------------------
 def convert_png_to_jpeg(image_path, quality=75):
     """
     Convert a PNG image to JPEG with the given quality.
@@ -44,6 +56,13 @@ def convert_png_to_jpeg(image_path, quality=75):
         output.close()
         return jpeg_data
 
+# ------------------------------------------------------------------------------
+# Function: send_window
+# ------------------------------------------------------------------------------
+# Takes in sock, address, packets, window_size and some statistic variables and 
+# sends batches of packets, waiting for acknowledgements and adding missing pac-
+# kets to the next window.
+# ------------------------------------------------------------------------------
 def send_window(sock, addr, packets, window_size, retransmissions, client_id, average_rtt, max_retries=10, ack_timeout=3):
     """
     Sends packets using a sliding window protocol. ACKs may arrive out-of-order.
@@ -124,6 +143,11 @@ def send_window(sock, addr, packets, window_size, retransmissions, client_id, av
 
     return True
 
+# ------------------------------------------------------------------------------
+# Function: adjust_window_size
+# ------------------------------------------------------------------------------
+# Takes in current window size, RTT and loss_rate and decides how to adjust.
+# ------------------------------------------------------------------------------
 def adjust_window_size(current_window, rtt, loss_rate):
     """Dynamically adjust the window size based on RTT and packet loss."""
     if loss_rate > 5:  # If packet loss exceeds 5%, decrease window

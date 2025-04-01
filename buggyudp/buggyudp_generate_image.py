@@ -5,8 +5,15 @@ from PIL import Image
 from io import BytesIO
 import base64
 
+# Prompt used for generating realistic lunar images
 rover_prompt = "Generate a photorealistic image of lunar surface from ground level"
 
+# ------------------------------------------------------------------------------
+# Function: generate_lunar_image
+# ------------------------------------------------------------------------------
+# Generates a realistic png photo of the lunar surface for demo purposes using 
+# Google's GenerativeAI Python library.
+# ------------------------------------------------------------------------------
 def generate_lunar_image(output_path, prompt):
     client = genai.Client(api_key="AIzaSyB7kePqZWzoUAUcJE6zLgxQwwVUsUS9UQM")
     contents = prompt
@@ -18,7 +25,7 @@ def generate_lunar_image(output_path, prompt):
             response_modalities=['Text', 'Image']
         )
     )
-    
+    # Try to parse the image response and save it
     for part in response.candidates[0].content.parts:
         if part.inline_data is not None:
             image = Image.open(BytesIO(part.inline_data.data))

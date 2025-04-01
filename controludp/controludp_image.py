@@ -6,10 +6,18 @@ import time
 from controludp_crypto import generate_secure_client_id, sign_message, verify_message
 from controludp_utils import send_with_ack
 
-IMAGE_CHUNK_SIZE = 1024
+IMAGE_CHUNK_SIZE = 1024 # Image chunk size used
 SEPARATOR = b"||"  # matches the server's separator
-DFLT_IMG_QUALITY = 50
+DFLT_IMG_QUALITY = 50 # Default image quality to request
 
+# ------------------------------------------------------------------------------
+# Function: receive_image
+# ------------------------------------------------------------------------------
+# Takes sock, attempts and client ID as argument. Receives a start packet letti-
+# ng us know how many packets we will get. Receieve all packets until we get END
+# packet signal. Receive the RTT and loss and reconstruct the jpeg based on the
+# SEQ numbers transmitted by server.
+# ------------------------------------------------------------------------------
 def receive_image(sock, attempts, client_id):
     print(f"Requesting image... Client ID: {client_id}")
     image_chunks = {}
@@ -18,10 +26,12 @@ def receive_image(sock, attempts, client_id):
     average_rtt = 0
     try:
         # Wait for the START packet (expected format: "{client_id}:START:{total_packets}")
+        # We NEED a start packet to begin the transfer, if this fails then abort.
         start_packet_timeout = 60
         deadline = time.time() + start_packet_timeout
         valid_start = False
         sock.settimeout(10)
+        # While 60s has not elapsed waiting
         while not valid_start and time.time() < deadline:
             try:
                 data, addr = sock.recvfrom(1024)
@@ -37,8 +47,10 @@ def receive_image(sock, attempts, client_id):
             parts = plain_decoded.split(":")
             if len(parts) >= 3 and parts[0] == client_id and parts[1] == "START":
                 try:
+                    # Parse the total packets
                     total_packets = int(parts[2])
                     print(f"Expecting {total_packets} packets.")
+                    # A valid start has been found, break free next loop
                     valid_start = True
                     # Acknowledge start with client ID in ACK.
                     sock.sendto(sign_message(f"ACK:START:{client_id}"), addr)
@@ -50,6 +62,7 @@ def receive_image(sock, attempts, client_id):
         
         # Receive data packets until END marker.
         while True:
+            # Receive data from socket, chunk size and header
             packet, addr = sock.recvfrom(IMAGE_CHUNK_SIZE + 200)
             # Check for control messages with UUID prefix.
             valid_ctrl, plain_ctrl = verify_message(packet)
@@ -103,6 +116,7 @@ def receive_image(sock, attempts, client_id):
             else:
                 print("Invalid header format, ignoring packet.")
         
+        # Try to receive the LOSS packet
         loss_packet, addr = sock.recvfrom(1024)
         valid_loss, plain_loss = verify_message(loss_packet)
         if not valid_loss:
@@ -125,6 +139,7 @@ def receive_image(sock, attempts, client_id):
             print("Expected LOSS packet, got something else.")
             return False
 
+        # Try to receieve the RTT packet
         rtt_packet, addr = sock.recvfrom(1024)
         valid_rtt, plain_rtt = verify_message(rtt_packet)
         if not valid_rtt:
@@ -201,6 +216,13 @@ def receive_image(sock, attempts, client_id):
         print(f"Error receiving image: {e}")
         return False
 
+# ------------------------------------------------------------------------------
+# Function: image_client
+# ------------------------------------------------------------------------------
+# Takes mode, port and client ID as argument. Allows the user to send commands 
+# to the server requesting an image at a specific quality, uses receive_image to
+# receive images.
+# ------------------------------------------------------------------------------
 def image_client(mode, port, client_id):
     if mode == "server":
         host = "46.7.192.25"

@@ -13,12 +13,18 @@ from buggyudp_intercoms_recv import listen
 from buggyudp_intercoms_search import intercom
 
 
+# Blacklist logic
 BLACKLIST = {}
 FAILED_HANDSHAKES = defaultdict(int)
 MAX_FAILED_ATTEMPTS = 10
 
+# Port used for initial authentication
 AUTH_PORT = 6000
+
+# Range of forwarded ports
 PORT_RANGE = (40000, 50000)
+
+# Used ports and service mappings
 USED_PORTS = set()
 open_services = {
     "soil": set(),
@@ -27,6 +33,7 @@ open_services = {
     "settings": set()
 }
 
+# Service map
 SERVICE_MAP = {
     "soil": soil_sample,
     "image": image_server,
@@ -34,6 +41,11 @@ SERVICE_MAP = {
     "settings": settings_server
 }
 
+# ------------------------------------------------------------------------------
+# Function: get_available_port
+# ------------------------------------------------------------------------------
+# Generates an available port
+# ------------------------------------------------------------------------------
 def get_available_port():
     while True:
         port = random.randint(*PORT_RANGE)
@@ -41,6 +53,12 @@ def get_available_port():
             USED_PORTS.add(port)
             return port
 
+# ------------------------------------------------------------------------------
+# Function: launch_service
+# ------------------------------------------------------------------------------
+# Takes in service name, mode, port, client_id and addr as arguments and launch-
+# es a service on that port using multiprocessing.
+# ------------------------------------------------------------------------------
 def launch_service(service_name, mode, port, client_id, addr):
     service_fn = SERVICE_MAP[service_name]
     p = multiprocessing.Process(
@@ -53,12 +71,24 @@ def launch_service(service_name, mode, port, client_id, addr):
     print(f"[+] Launched {service_name} service on port {port} for {client_id} at {addr}")
     return port
 
+# ------------------------------------------------------------------------------
+# Function: fail_handshake
+# ------------------------------------------------------------------------------
+# Fails a handshake for a specific IP, if breached max fails add to blacklist.
+# ------------------------------------------------------------------------------
 def fail_handshake(ip):
     FAILED_HANDSHAKES[ip] += 1
     if FAILED_HANDSHAKES[ip] >= MAX_FAILED_ATTEMPTS and ip not in BLACKLIST:
         BLACKLIST[ip] = True
         print(f"[!] Blacklisted IP {ip} after {MAX_FAILED_ATTEMPTS} failed handshakes.")
 
+# ------------------------------------------------------------------------------
+# Function: auth_server
+# ------------------------------------------------------------------------------
+# The main authentication server used for launching services, open on AUTH_PORT.
+# Authenticates users and opens ephemeral ports bound to their client_id and ad-
+# dress. A random nonce is generated and used for authentication.
+# ------------------------------------------------------------------------------
 def auth_server(mode):
     if mode == "server":
         host = "0.0.0.0"
@@ -117,7 +147,7 @@ def auth_server(mode):
                 continue
 
             print(f"[+] Authenticated client {client_id} at {addr}")
-            FAILED_HANDSHAKES[ip] = 0;
+            FAILED_HANDSHAKES[ip] = 0
 
             # Launch services for this client
             port_mapping = {}
@@ -149,4 +179,5 @@ if __name__ == "__main__":
         daemon=True
     )
     intercom.start()
+    # Launch the auth server
     auth_server(mode)

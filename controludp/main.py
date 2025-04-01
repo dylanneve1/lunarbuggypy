@@ -8,6 +8,7 @@ from controludp_image import image_client
 from controludp_settings import settings_client
 from controludp_utils import send_goodbye_to_all
 
+# Port used for authentication
 AUTH_PORT = 6000
 
 if __name__ == '__main__':
