@@ -12,8 +12,8 @@ def sample_air():
 
 def sample_soil():
     sample = random.randint(0,255)
-    print(f"[+] Took air sample of {sample}.")
-    air_samples.add(sample)
+    print(f"[+] Took soil sample of {sample}.")
+    soil_samples.add(sample)
 
 # ------------------------------------------------------------------------------
 # Function: sample_server
