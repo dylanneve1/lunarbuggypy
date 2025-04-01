@@ -12,7 +12,7 @@ def intercom(mode):
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     server_addr = (host, port)
-    sock.settimeout(5)
+    sock.settimeout(30)
 
     try:
         while True:
@@ -20,9 +20,11 @@ def intercom(mode):
                 command = get_input()
                 if command.lower() == 'q':
                     break
-                sock.sendto(command.encode(), server_addr)
-                
-                
+                elif command.lower() == "scan":
+                    sock.sendto(command.encode(), server_addr)
+                else:
+                    print(f"Invalid command {command}.")
+                    continue
                 
                 data, addr = sock.recvfrom(1024)
                 print("Response:", data.decode())

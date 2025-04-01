@@ -55,9 +55,9 @@ def movement_server(mode, port, auth_client_id, auth_addr, BUGGY_X_COOD, BUGGY_Y
                 break
 
             if command == "getpos":
-                pos_response = f"{client_id}:POS:{BUGGY_X_COOD},{BUGGY_Y_COOD}"
+                pos_response = f"{client_id}:POS:{BUGGY_X_COOD.value},{BUGGY_Y_COOD.value}"
                 sock.sendto(sign_message(pos_response), addr)
-                print(f"Sent current buggy position to {client_id}: ({BUGGY_X_COOD}, {BUGGY_Y_COOD})")
+                print(f"Sent current buggy position to {client_id}: ({BUGGY_X_COOD.value}, {BUGGY_Y_COOD.value})")
                 continue
 
             print(f"Received from {client_id} at {addr}: {command}")
@@ -66,20 +66,20 @@ def movement_server(mode, port, auth_client_id, auth_addr, BUGGY_X_COOD, BUGGY_Y
             match command:
                 case 'w':
                     response = "ACK:W"
-                    BUGGY_Y_COOD += 1
+                    BUGGY_Y_COOD.value += 1
                 case 'a':
                     response = "ACK:A"
-                    BUGGY_X_COOD -= 1
+                    BUGGY_X_COOD.value -= 1
                 case 's':
                     response = "ACK:S"
-                    BUGGY_Y_COOD -= 1
+                    BUGGY_Y_COOD.value -= 1
                 case 'd':
                     response = "ACK:D"
-                    BUGGY_X_COOD += 1
+                    BUGGY_X_COOD.value += 1
                 case _:
                     response = "Invalid Command"
 
-            print(f"Current buggy position is {BUGGY_X_COOD}, {BUGGY_Y_COOD}.")
+            print(f"Current buggy position is {BUGGY_X_COOD.value}, {BUGGY_Y_COOD.value}.")
 
             if response:
                 signed_response = sign_message(f"{client_id}:{response}")

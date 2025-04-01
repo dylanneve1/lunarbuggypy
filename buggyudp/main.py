@@ -12,8 +12,10 @@ from buggyudp_settings import settings_server
 from buggyudp_intercoms_recv import listen
 from buggyudp_intercoms_search import intercom
 
-BUGGY_X_COOD = 0
-BUGGY_Y_COOD = 0
+from multiprocessing import Process, Value
+# Shared memory for buggy coordinates
+BUGGY_X_COOD = Value('i', 0)
+BUGGY_Y_COOD = Value('i', 0)
 
 # Blacklist logic
 BLACKLIST = {}
