@@ -46,13 +46,12 @@ def find_others():
                 sock.sendto(msg, (add, port))
                 response, responseIP = sock.recvfrom(1024)
                 print(f"[+] {response} from {responseIP}")
-                foundIPs.append(i)          #If response if found then add that ip to the list
+                foundIPs.append(add)          #If response if found then add that ip to the list
             except TimeoutError:
                 print("[-] No response on: " + add)
             except ConnectionResetError:
                 print("[-] Connection Refused on: " + add)
-            finally:
-                print(f"[+] IPs found on: {foundIPs}.")
+    print(f"[+] Responses received from: {foundIPs}.")
     return foundIPs
 
 if __name__ == '__main__':
