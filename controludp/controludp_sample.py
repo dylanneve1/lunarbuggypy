@@ -3,12 +3,12 @@ from controludp_crypto import generate_secure_client_id, sign_message, verify_me
 from controludp_utils import send_with_ack
 
 # ------------------------------------------------------------------------------
-# Function: soil_client
+# Function: sample_client
 # ------------------------------------------------------------------------------
 # Takes mode, port and client ID as argument. Allows the user to send commands 
 # related to the soil and air sampling.
 # ------------------------------------------------------------------------------
-def soil_client(mode, port, client_id):
+def sample_client(mode, port, client_id):
     if mode == "server":
         host = "46.7.192.25"
     elif mode is not None:
@@ -23,7 +23,7 @@ def soil_client(mode, port, client_id):
 
     try:
         while True:
-            command = input("Enter soil command ('soil' for soil sample, 'air' for air sample, or 'q' to quit): ")
+            command = input("Enter sample command ('soil' for soil sample, 'air' for air sample, or 'q' to quit): ")
             if command.lower() == 'q':
                 break
             if command in ("soil", "air"):

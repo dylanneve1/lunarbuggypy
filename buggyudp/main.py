@@ -5,7 +5,7 @@ import sys
 from collections import defaultdict
 
 from buggyudp_crypto import sign_message, verify_message, generate_nonce
-from buggyudp_soil import soil_server
+from buggyudp_sample import sample_server
 from buggyudp_image import image_server
 from buggyudp_movement import movement_server
 from buggyudp_settings import settings_server
@@ -30,7 +30,7 @@ PORT_RANGE = (40000, 50000)
 # Used ports and service mappings
 USED_PORTS = set()
 open_services = {
-    "soil": set(),
+    "sample": set(),
     "image": set(),
     "movement": set(),
     "settings": set()
@@ -38,7 +38,7 @@ open_services = {
 
 # Service map
 SERVICE_MAP = {
-    "soil": soil_server,
+    "sample": sample_server,
     "image": image_server,
     "movement": movement_server,
     "settings": settings_server

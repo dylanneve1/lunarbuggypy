@@ -1,15 +1,28 @@
 import socket
+import random
 from buggyudp_crypto import sign_message, verify_message, generate_nonce
 
+air_samples = set()
+soil_samples = set()
+
+def sample_air():
+    sample = random.randint(0,255)
+    print(f"[+] Took air sample of {sample}.")
+    air_samples.add(sample)
+
+def sample_soil():
+    sample = random.randint(0,255)
+    print(f"[+] Took air sample of {sample}.")
+    air_samples.add(sample)
+
 # ------------------------------------------------------------------------------
-# Function: soil_server
+# Function: sample_server
 # ------------------------------------------------------------------------------
 # Takes in a host address (mode), port and authenticated address and client. Li-
 # stens for messages, only accepting from the authenticated client and address.
 # Waits for soil or air sampling commands or GOODBYE command.
 # ------------------------------------------------------------------------------
-def soil_server(mode, port, auth_client_id, auth_addr):
-
+def sample_server(mode, port, auth_client_id, auth_addr):
     if mode == "server":
         host = "0.0.0.0"
     elif mode is not None:
@@ -59,9 +72,11 @@ def soil_server(mode, port, auth_client_id, auth_addr):
             match command.lower():
                 case 'soil':
                     sock.sendto(sign_message(f"{client_id}:SOIL_ACK"), addr)
+                    sample_soil()
                 case 'air':
                     sock.sendto(sign_message(f"{client_id}:AIR_ACK"), addr)
+                    sample_air()
 
     finally:
         sock.close()
-        print("Soil Sampling Server closed.")
+        print("Lunar Sampling Server closed.")

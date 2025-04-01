@@ -1,7 +1,7 @@
 import sys
 from controludp_crypto import perform_handshake_and_get_ports
-from controludp_movement import movement
-from controludp_soil import soil_client
+from controludp_movement import movement_client
+from controludp_sample import sample_client
 from controludp_intercom import intercom
 from controludp_soil import soil_client
 from controludp_image import image_client
@@ -24,11 +24,11 @@ if __name__ == '__main__':
 
     while True:
         print("Please Choose a function")
-        print("1: movement")
-        print("2: soil sampling")
-        print("3: Get Image")
-        print("4: Enter Settings")
-        print("5: intercoms")
+        print("1: Movement Control")
+        print("2: Sampling Control")
+        print("3: Image Transfer")
+        print("4: Rover Settings")
+        print("5: Interoperations")
         print("exit: Exit the program")
 
         choice = input("-> ").strip()
@@ -36,7 +36,7 @@ if __name__ == '__main__':
             case '1':
                 movement(mode, port_map['MOVEMENT'], client_id)
             case '2':
-                soil_client(mode, port_map['SOIL'], client_id)
+                sample_client(mode, port_map['SAMPLE'], client_id)
             case '3':
                 image_client(mode, port_map['IMAGE'], client_id)
             case '4':
