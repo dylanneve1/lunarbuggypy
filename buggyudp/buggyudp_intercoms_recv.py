@@ -1,6 +1,7 @@
 import socket
-from main import BUGGY_X_COOD
-from main import BUGGY_Y_COOD
+import threading
+BUGGY_X_COOD = 10
+BUGGY_Y_COOD = 50
 
 # ------------------------------------------------------------------------------
 # Function: listen
@@ -10,7 +11,7 @@ from main import BUGGY_Y_COOD
 # ------------------------------------------------------------------------------
 def listen():
     # WireGuard IP addr
-    host = "10.237.0.22"
+    host = "10.237.0.23"
     print(f"[+] Intercoms RECV host IP is {host}")
     port = 60060
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -30,7 +31,7 @@ def listen():
             continue
 
 def listen_coords():
-    host = "10.237.0.22"
+    host = "10.237.0.23"
     print(f"[+] Coords RECV host IP is {host}")
     port = 50050
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -48,4 +49,7 @@ def listen_coords():
             
 
 if __name__ == "__main__":
-    listen()
+    t1 = threading.Thread(target=listen)
+    t2 = threading.Thread(target=listen_coords)
+    t1.start()
+    t2.start()

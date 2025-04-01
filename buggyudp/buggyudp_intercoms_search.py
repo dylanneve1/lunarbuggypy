@@ -1,6 +1,4 @@
 import socket
-from main import BUGGY_X_COOD
-from main import BUGGY_Y_COOD
 
 # ------------------------------------------------------------------------------
 # Function: intercom
