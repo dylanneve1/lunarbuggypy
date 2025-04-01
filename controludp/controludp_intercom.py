@@ -1,6 +1,12 @@
 import socket
 from controludp_utils import get_input
 
+# ------------------------------------------------------------------------------
+# Function: intercom
+# ------------------------------------------------------------------------------
+# Communicates with buggy's intercoms, sends a command to launch a scan on the
+# Wireguard network for other buggies.
+# ------------------------------------------------------------------------------
 def intercom(mode):
     if mode == "server":
         host = "46.7.192.25"
