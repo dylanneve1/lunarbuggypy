@@ -12,7 +12,6 @@ from buggyudp_settings import settings_server
 from buggyudp_intercoms_recv import listen
 from buggyudp_intercoms_search import intercom
 
-
 BUGGY_X_COOD = 0
 BUGGY_Y_COOD = 0
 
@@ -176,18 +175,26 @@ def auth_server(mode):
 if __name__ == "__main__":
     multiprocessing.freeze_support()
     mode = None
-    if len(sys.argv) > 1:
-        mode = sys.argv[1]
-    # Start intercoms services
-    listen = multiprocessing.Process(
-        target=listen,
-        daemon=True
-    )
-    listen.start()
-    intercom = multiprocessing.Process(
-        target=intercom,
-        daemon=True
-    )
-    intercom.start()
+    intercoms = None
+    if len(sys.argv) > 2:
+        intercoms = sys.argv[1]
+        mode = sys.argv[2]
+    elif len(sys.argv) > 1:
+        if (sys.argv[1] == "coms"):
+            intercoms = sys.argv[1]
+        else:
+            mode = sys.argv[1]
+    if (intercoms == "coms"):
+        # Start intercoms services
+        listen = multiprocessing.Process(
+            target=listen,
+            daemon=True
+        )
+        listen.start()
+        intercom = multiprocessing.Process(
+            target=intercom,
+            daemon=True
+        )
+        intercom.start()
     # Launch the auth server
     auth_server(mode)
