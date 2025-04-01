@@ -3,13 +3,13 @@ from buggyudp_utils import send_with_ack
 from buggyudp_crypto import sign_message, verify_message, generate_nonce
 
 # ------------------------------------------------------------------------------
-# Function: movement
+# Function: movement_server
 # ------------------------------------------------------------------------------
 # Takes in a host address (mode), port and authenticated address and client. Li-
 # stens for messages, only accepting from the authenticated client and address.
 # Waits for movement commands or GOODBYE command.
 # ------------------------------------------------------------------------------
-def movement(mode, port, auth_client_id, auth_addr):
+def movement_server(mode, port, auth_client_id, auth_addr, BUGGY_X_COOD, BUGGY_Y_COOD):
 
     if mode == "server":
         host = "0.0.0.0"
@@ -54,20 +54,32 @@ def movement(mode, port, auth_client_id, auth_addr):
                 print(f"Client {client_id} said goodbye and disconnected on port {port}")
                 break
 
+            if command == "getpos":
+                pos_response = f"{client_id}:POS:{BUGGY_X_COOD},{BUGGY_Y_COOD}"
+                sock.sendto(sign_message(pos_response), addr)
+                print(f"Sent current buggy position to {client_id}: ({BUGGY_X_COOD}, {BUGGY_Y_COOD})")
+                continue
+
             print(f"Received from {client_id} at {addr}: {command}")
 
             response = ""
             match command:
                 case 'w':
-                    response = "ACK:Moving"
+                    response = "ACK:W"
+                    BUGGY_Y_COOD += 1
                 case 'a':
-                    response = "ACK:Moving"
+                    response = "ACK:A"
+                    BUGGY_X_COOD -= 1
                 case 's':
-                    response = "ACK:Moving"
+                    response = "ACK:S"
+                    BUGGY_Y_COOD -= 1
                 case 'd':
-                    response = "ACK:Moving"
+                    response = "ACK:D"
+                    BUGGY_X_COOD += 1
                 case _:
                     response = "Invalid Command"
+
+            print(f"Current buggy position is {BUGGY_X_COOD}, {BUGGY_Y_COOD}.")
 
             if response:
                 signed_response = sign_message(f"{client_id}:{response}")

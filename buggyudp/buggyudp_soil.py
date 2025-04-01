@@ -2,13 +2,13 @@ import socket
 from buggyudp_crypto import sign_message, verify_message, generate_nonce
 
 # ------------------------------------------------------------------------------
-# Function: soil_sample
+# Function: soil_server
 # ------------------------------------------------------------------------------
 # Takes in a host address (mode), port and authenticated address and client. Li-
 # stens for messages, only accepting from the authenticated client and address.
 # Waits for soil or air sampling commands or GOODBYE command.
 # ------------------------------------------------------------------------------
-def soil_sample(mode, port, auth_client_id, auth_addr):
+def soil_server(mode, port, auth_client_id, auth_addr):
 
     if mode == "server":
         host = "0.0.0.0"

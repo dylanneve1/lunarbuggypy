@@ -5,13 +5,16 @@ import sys
 from collections import defaultdict
 
 from buggyudp_crypto import sign_message, verify_message, generate_nonce
-from buggyudp_soil import soil_sample
+from buggyudp_soil import soil_server
 from buggyudp_image import image_server
-from buggyudp_movement import movement
+from buggyudp_movement import movement_server
 from buggyudp_settings import settings_server
 from buggyudp_intercoms_recv import listen
 from buggyudp_intercoms_search import intercom
 
+
+BUGGY_X_COOD = 0
+BUGGY_Y_COOD = 0
 
 # Blacklist logic
 BLACKLIST = {}
@@ -35,9 +38,9 @@ open_services = {
 
 # Service map
 SERVICE_MAP = {
-    "soil": soil_sample,
+    "soil": soil_server,
     "image": image_server,
-    "movement": movement,
+    "movement": movement_server,
     "settings": settings_server
 }
 
@@ -61,11 +64,18 @@ def get_available_port():
 # ------------------------------------------------------------------------------
 def launch_service(service_name, mode, port, client_id, addr):
     service_fn = SERVICE_MAP[service_name]
-    p = multiprocessing.Process(
-        target=service_fn,
-        args=(mode, port, client_id, addr),
-        daemon=True
-    )
+    if (service_name == "movement"): # Movement takes additional arguments
+        p = multiprocessing.Process(
+            target=service_fn,
+            args=(mode, port, client_id, addr, BUGGY_X_COOD, BUGGY_Y_COOD),
+            daemon=True
+        )
+    else:
+        p = multiprocessing.Process(
+            target=service_fn,
+            args=(mode, port, client_id, addr),
+            daemon=True
+        )
     p.start()
     open_services[service_name].add(port)
     print(f"[+] Launched {service_name} service on port {port} for {client_id} at {addr}")

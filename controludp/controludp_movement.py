@@ -29,10 +29,30 @@ def movement(mode, port, client_id):
                 break
             if command in ("w", "a", "s", "d"):
                 full_command = f"{client_id}:{command}"
-                if send_with_ack(sock, sign_message(full_command), server_addr, expected_ack=f"{client_id}:ACK:Moving"):
+                if send_with_ack(sock, sign_message(full_command), server_addr, expected_ack=f"{client_id}:ACK:{command.upper()}"):
                     print("Movement command acknowledged.")
                 else:
                     print("Failed to receive ACK for movement command.")
+            elif command == "getpos":
+                full_command = f"{client_id}:{command}"
+                sock.sendto(sign_message(full_command), server_addr)
+                try:
+                    data, _ = sock.recvfrom(1024)
+                    valid, response = verify_message(data)
+                    if valid:
+                        parts = response.split(":")
+                        if len(parts) == 3 and parts[1] == "POS":
+                            coords = parts[2]
+                            x_str, y_str = coords.split(",")
+                            x = int(x_str)
+                            y = int(y_str)
+                            print(f"Buggy position: X = {x}, Y = {y}")
+                        else:
+                            print(f"Unexpected response format: {response}")
+                    else:
+                        print("Invalid signature on position response.")
+                except socket.timeout:
+                    print("Timeout waiting for buggy position.")
             else:
                 print(f"{command} is not a recognized command.")
     except Exception as e:
