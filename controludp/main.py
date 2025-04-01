@@ -3,7 +3,6 @@ from controludp_crypto import perform_handshake_and_get_ports
 from controludp_movement import movement_client
 from controludp_sample import sample_client
 from controludp_intercom import intercom
-from controludp_soil import soil_client
 from controludp_image import image_client
 from controludp_settings import settings_client
 from controludp_utils import send_goodbye_to_all
@@ -34,7 +33,7 @@ if __name__ == '__main__':
         choice = input("-> ").strip()
         match choice:
             case '1':
-                movement(mode, port_map['MOVEMENT'], client_id)
+                movement_client(mode, port_map['MOVEMENT'], client_id)
             case '2':
                 sample_client(mode, port_map['SAMPLE'], client_id)
             case '3':
