@@ -1,5 +1,5 @@
 import socket
-from controludp_crypto import generate_secure_client_id, sign_message, verify_message
+from controludp_crypto import sign_message, verify_message
 from controludp_utils import get_input, send_with_ack
 
 # ------------------------------------------------------------------------------

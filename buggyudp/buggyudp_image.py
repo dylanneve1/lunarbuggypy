@@ -4,7 +4,7 @@ import uuid
 import hashlib
 import math
 import io
-import time
+
 from buggyudp_generate_image import generate_lunar_image
 from buggyudp_generate_image import rover_prompt
 from buggyudp_utils import send_with_ack, convert_png_to_jpeg, send_window, adjust_window_size

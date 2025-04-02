@@ -3,7 +3,7 @@ import os
 import uuid
 import hashlib
 import time
-from controludp_crypto import generate_secure_client_id, sign_message, verify_message
+from controludp_crypto import sign_message, verify_message
 from controludp_utils import send_with_ack
 
 IMAGE_CHUNK_SIZE = 1024 # Image chunk size used
