@@ -66,19 +66,18 @@ def find_coords():
     MULTICAST_IP = "10.237.0."
     found_coords = []
     for i in range(2,110):
-         try:
-              msg = b"wya?"
-              add = MULTICAST_IP + str(i)
-              sock.sendto(msg, (add, port))
-              response, responseIP = sock.recvfrom(1024)
-              print(f"[+] {response} from {responseIP}")
-              found_coords.append(response)
-         except TimeoutError:
-              print("[-] No response on: " + add)
-         except ConnectionResetError:
-              print("[-] Connection Refused on: " + add)
+        try:
+            msg = b"wya?"
+            add = MULTICAST_IP + str(i)
+            sock.sendto(msg, (add, port))
+            response, responseIP = sock.recvfrom(1024)
+            print(f"[+] {response} from {responseIP}")
+            found_coords.append(response)
+        except TimeoutError:
+            print("[-] No response on: " + add)
+        except ConnectionResetError:
+            print("[-] Connection Refused on: " + add)
     return found_coords
 
 if __name__ == '__main__':
-     res = find_coords()
-     print(res)
+    intercom()
