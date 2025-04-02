@@ -73,8 +73,6 @@ def send_window(sock, addr, packets, window_size, retransmissions, client_id, av
     retries = {seq: 0 for seq in packets.keys()}
     total_packets = len(packets)
     
-    estimated_rtt = 100  # Initial estimate in milliseconds
-
     while len(acked) < total_packets:
         # Build current window: select up to window_size unacknowledged packets (lowest seq first)
         window = [seq for seq in sorted(packets.keys()) if seq not in acked][:window_size]
@@ -115,7 +113,6 @@ def send_window(sock, addr, packets, window_size, retransmissions, client_id, av
                             if seq_ack in send_times:
                                 rtt = (time.time() - send_times[seq_ack]) * 1000
                                 average_rtt[0] += rtt
-                                estimated_rtt = rtt
                                 print(f"Received ACK for packet {seq_ack} from {client_id}, RTT: {rtt:.2f}ms")
                     else:
                         print(f"Received unknown ACK: {plain_ack}")
@@ -138,8 +135,8 @@ def send_window(sock, addr, packets, window_size, retransmissions, client_id, av
 
         # Adjust window size dynamically
         loss_rate = (retransmissions[0] / total_packets) * 100
-        window_size = adjust_window_size(window_size, estimated_rtt, loss_rate)
-        print(f"Adjusted window size: {window_size}, Estimated RTT: {estimated_rtt:.2f}ms")
+        window_size = adjust_window_size(window_size, loss_rate)
+        print(f"Adjusted window size: {window_size}.")
 
     return True
 
@@ -148,13 +145,11 @@ def send_window(sock, addr, packets, window_size, retransmissions, client_id, av
 # ------------------------------------------------------------------------------
 # Takes in current window size, RTT and loss_rate and decides how to adjust.
 # ------------------------------------------------------------------------------
-def adjust_window_size(current_window, rtt, loss_rate):
+def adjust_window_size(current_window, loss_rate):
     """Dynamically adjust the window size based on RTT and packet loss."""
-    if loss_rate > 5:  # If packet loss exceeds 5%, decrease window
+    if loss_rate > 20:
+        return max(5, current_window - 10)
+    elif loss_rate > 10:
         return max(5, current_window - 5)
-    elif rtt < 50:  # Fast network, increase aggressively
+    elif loss_rate < 10:
         return min(100, current_window + 10)
-    elif rtt < 100:  # Medium latency, increase moderately
-        return min(50, current_window + 5)
-    else:  # High latency, be cautious
-        return min(30, current_window + 2)
