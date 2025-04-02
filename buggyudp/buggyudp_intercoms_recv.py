@@ -1,7 +1,5 @@
 import socket
 import threading
-BUGGY_X_COOD = 10
-BUGGY_Y_COOD = 50
 
 # ------------------------------------------------------------------------------
 # Function: listen
@@ -30,7 +28,7 @@ def listen():
         except TimeoutError:
             continue
 
-def listen_coords():
+def listen_coords(BUGGY_X_COOD, BUGGY_Y_COOD):
     host = "10.237.0.222"
     print(f"[+] Coords RECV host IP is {host}")
     port = 50050

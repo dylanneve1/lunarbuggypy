@@ -202,6 +202,7 @@ if __name__ == "__main__":
         intercom.start()
         listen_coords = multiprocessing.Process(
             target=listen_coords,
+            args=(BUGGY_X_COOD, BUGGY_Y_COOD),
             daemon=True
         )
         listen_coords.start()
