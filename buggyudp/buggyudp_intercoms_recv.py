@@ -9,7 +9,7 @@ import threading
 # ------------------------------------------------------------------------------
 def listen():
     # WireGuard IP addr
-    host = "10.237.0.222"
+    host = "10.237.0.23"
     print(f"[+] Intercoms RECV host IP is {host}")
     port = 60060
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -29,7 +29,7 @@ def listen():
             continue
 
 def listen_coords(BUGGY_X_COOD, BUGGY_Y_COOD):
-    host = "10.237.0.222"
+    host = "10.237.0.23"
     print(f"[+] Coords RECV host IP is {host}")
     port = 50050
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
