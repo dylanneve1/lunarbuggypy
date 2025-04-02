@@ -15,7 +15,7 @@ rover_prompt = "Generate a photorealistic image of lunar surface from ground lev
 # Google's GenerativeAI Python library.
 # ------------------------------------------------------------------------------
 def generate_lunar_image(output_path, prompt):
-    client = genai.Client(api_key="AIzaSyB7kePqZWzoUAUcJE6zLgxQwwVUsUS9UQM")
+    client = genai.Client(api_key="AIzaSyD4pmkgLF1Y0zladCz-Kz88EeztNaqrR3Q")
     contents = prompt
     
     response = client.models.generate_content(
