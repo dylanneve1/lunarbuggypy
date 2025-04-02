@@ -7,6 +7,7 @@ from controludp_image import image_client
 from controludp_video import video_client
 from controludp_settings import settings_client
 from controludp_utils import send_goodbye_to_all
+from controludp_diagnostics import diagnostics_client
 
 # Port used for authentication
 AUTH_PORT = 6000
@@ -30,6 +31,7 @@ if __name__ == '__main__':
         print("4: Rover Settings")
         print("5: Interoperations")
         print("6: Live Video Stream") # Add this option
+        print("7: Diagnostics Check")
         print("exit: Exit the program")
 
         choice = input("-> ").strip()
@@ -46,7 +48,8 @@ if __name__ == '__main__':
                 intercom(mode)
             case '6':
                 video_client(mode, port_map['VIDEO'], client_id)
-
+            case '7':
+                diagnostics_client(mode, port_map['DIAGNOSTICS'], client_id)
             case 'exit':
                 print("Program Terminating")
                 send_goodbye_to_all(mode, client_id, port_map)

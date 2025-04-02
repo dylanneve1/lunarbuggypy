@@ -14,6 +14,7 @@ from buggyudp_intercoms_recv import listen
 from buggyudp_intercoms_recv import listen_coords
 from buggyudp_intercoms_search import intercom
 from buggyudp_intercoms_search import find_coords
+from buggyudp_diagnostics import diagnostics_server
 
 from multiprocessing import Process, Value
 # Shared memory for buggy coordinates
@@ -40,7 +41,8 @@ open_services = {
     "image": set(),
     "movement": set(),
     "settings": set(),
-    "video": set()
+    "video": set(),
+    "diagnostics": set()
 }
 
 SERVICE_MAP = {
@@ -48,7 +50,8 @@ SERVICE_MAP = {
     "image": image_server,
     "movement": movement_server,
     "settings": settings_server,
-    "video": video_server # Add this line
+    "video": video_server,
+    "diagnostics": diagnostics_server
 }
 
 # ------------------------------------------------------------------------------
