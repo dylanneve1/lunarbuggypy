@@ -59,7 +59,7 @@ def video_server(mode, port, auth_client_id, auth_addr):
         return
 
     # Remove or adjust FPS setting to match your source; here we try for 20 FPS.
-    target_fps = 20
+    target_fps = 10
     # If the file's native FPS is lower, cap it at that.
     source_fps = cap.get(cv2.CAP_PROP_FPS)
     if source_fps > 0:
