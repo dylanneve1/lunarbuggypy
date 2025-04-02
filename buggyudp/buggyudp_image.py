@@ -142,7 +142,7 @@ def image_send(sock, addr, image_path, client_id, quality):
 # If receives a get_image command will call image_send, if receives a GOODBYE t-
 # hen close the server.
 # ------------------------------------------------------------------------------
-def image_server(mode, port, auth_client_id, auth_addr, BUGGY_X_COOD, BUGGY_Y_COOD):
+def image_server(mode, port, auth_client_id, auth_addr):
     # Save the last successful image
     global last_successful_image
 

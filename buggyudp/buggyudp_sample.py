@@ -85,7 +85,7 @@ def sample_server(mode, port, auth_client_id, auth_addr, BUGGY_X_COOD, BUGGY_Y_C
                 print(f"Client {client_id} said goodbye and disconnected on port {port}")
                 break
 
-            if command == "sample log":
+            if command == "sample_log":
                 print(f"[+] Sending all samples to {client_id}")
 
                 sock.sendto(sign_message(f"{client_id}:SAMPLE LOG_ACK"),addr)

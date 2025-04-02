@@ -1,6 +1,6 @@
 import socket
 from controludp_crypto import sign_message
-from controludp_utils import send_with_ack
+from controludp_utils import send_with_ack, verify_message
 
 # ------------------------------------------------------------------------------
 # Function: sample_client
@@ -34,7 +34,7 @@ def sample_client(mode, port, client_id):
                     print("Failed to receive ACK for command.")
 
             # Function to ask the buggy to send all of the collected samples
-            elif command == "sample log":
+            elif command == "sample_log":
                 full_command = f"{client_id}:{command}"
                 if send_with_ack(sock, sign_message(full_command), server_addr, expected_ack = f"{client_id}:{command.upper()}_ACK"):
                     print("Command acknowledged.")
