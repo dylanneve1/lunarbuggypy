@@ -7,6 +7,7 @@ from collections import defaultdict
 from buggyudp_crypto import sign_message, verify_message, generate_nonce
 from buggyudp_sample import sample_server
 from buggyudp_image import image_server
+from buggyudp_video import video_server
 from buggyudp_movement import movement_server
 from buggyudp_settings import settings_server
 from buggyudp_intercoms_recv import listen
@@ -36,15 +37,16 @@ open_services = {
     "sample": set(),
     "image": set(),
     "movement": set(),
-    "settings": set()
+    "settings": set(),
+    "video": set()
 }
 
-# Service map
 SERVICE_MAP = {
     "sample": sample_server,
     "image": image_server,
     "movement": movement_server,
-    "settings": settings_server
+    "settings": settings_server,
+    "video": video_server # Add this line
 }
 
 # ------------------------------------------------------------------------------
