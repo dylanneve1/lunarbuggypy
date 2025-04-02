@@ -1,39 +1,53 @@
 import socket
 import math
 import cv2
-import io
 import time
 from buggyudp_crypto import sign_message, verify_message
 
 VIDEO_CHUNK_SIZE = 1024      # Size of each video data packet (excluding header)
 SEPARATOR = b"||VID||"       # Separator between header and data
 
+# ------------------------------------------------------------------------------
+# Function: video_frame_send
+# ------------------------------------------------------------------------------
+# Blasts a video frame at client, fire and forget. Sends redundant packets at a
+# rate of 2 extra for each packet.
+# ------------------------------------------------------------------------------
 def video_frame_send(sock, client_addr, client_id, frame_id, frame_data):
+    """
+    Splits the JPEG-encoded frame data into chunks and sends each packet three times for redundancy.
+    Each packet is prefixed with a header in the format "frame_id:seq/total" + SEPARATOR.
+    """
     try:
         image_size = len(frame_data)
         total_packets = math.ceil(image_size / VIDEO_CHUNK_SIZE)
-        # Minimal logging to avoid slowing things down:
         print(f"[+] Sending frame {frame_id} with {total_packets} packets")
-
+        
         for seq in range(1, total_packets + 1):
             chunk_start = (seq - 1) * VIDEO_CHUNK_SIZE
             chunk_end = chunk_start + VIDEO_CHUNK_SIZE
             chunk = frame_data[chunk_start:chunk_end]
             header = f"{frame_id}:{seq}/{total_packets}".encode() + SEPARATOR
             packet = header + chunk
-
             # Send each packet three times for redundancy.
             for _ in range(3):
                 sock.sendto(packet, client_addr)
         return True
     except Exception as e:
-        print(f"[!] Error in video_frame_send: {e}")
+        print(f"[!] Error in video_frame_send for {client_id}: {e}")
         return False
 
+# ------------------------------------------------------------------------------
+# Function: video_server
+# ------------------------------------------------------------------------------
+# Main server side video server, launches on specified port for verified client.
+# ------------------------------------------------------------------------------
 def video_server(mode, port, auth_client_id, auth_addr):
     """
     Starts the video server, listens for control commands and streams video frames
-    to the authenticated client without waiting for per-packet acknowledgments.
+    to the authenticated client. This version determines the source FPS and then skips
+    frames so that if, for example, the video is 20fps and the target is 1fps, it sends
+    only the 1st, 21st, 41st, etc., frame.
     """
     streaming_active = False
 
@@ -46,32 +60,33 @@ def video_server(mode, port, auth_client_id, auth_addr):
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.bind((host, port))
-    # Set the socket to non-blocking mode so we don't wait on control messages.
+    # Set socket to non-blocking to process control messages without delay.
     sock.setblocking(False)
     print(f"[+] Video server started on port {port} for {auth_client_id}")
 
-    client_addr = auth_addr  # Initial destination address from authentication
+    client_addr = auth_addr
 
+    # Load our demo stream video
     cap = cv2.VideoCapture("artifacts/moon.mp4")
     if not cap.isOpened():
         print("[!] Error: Could not open video file 'artifacts/moon.mp4'.")
         sock.close()
         return
 
-    # Remove or adjust FPS setting to match your source; here we try for 20 FPS.
-    target_fps = 20
-    # If the file's native FPS is lower, cap it at that.
+    # Get the source FPS and set target FPS (e.g., 1 FPS)
     source_fps = cap.get(cv2.CAP_PROP_FPS)
-    if source_fps > 0:
-        target_fps = min(target_fps, source_fps)
+    target_fps = 1
+    # Calculate how long to sleep after sending a frame
     frame_delay = 1.0 / target_fps
-    print(f"[+] Target FPS: {target_fps}, Frame delay: {frame_delay:.3f} sec")
+    # Calculate how many frames to skip.
+    skip_frames = int(round(source_fps / target_fps))
+    print(f"[+] Source FPS: {source_fps:.2f}, Target FPS: {target_fps}, Skipping {skip_frames - 1} frames between sends.")
 
     frame_id = 0
 
     try:
         while True:
-            # Check for any control messages without blocking.
+            # Process control messages (non-blocking)
             try:
                 data, recv_addr = sock.recvfrom(1024)
                 if recv_addr[0] != auth_addr[0]:
@@ -83,11 +98,11 @@ def video_server(mode, port, auth_client_id, auth_addr):
                         if len(parts) >= 2 and parts[0] == auth_client_id:
                             client_id, command = parts
                             print(f"[+] Received command: {command}")
-                            client_addr = recv_addr  # update destination if needed
+                            client_addr = recv_addr  # Update destination if needed.
                             if command == "START_STREAM":
                                 if not streaming_active:
                                     streaming_active = True
-                                    frame_id = 0
+                                    frame_id = 0  # Optionally reset frame counter.
                                 ack_msg = sign_message(f"{client_id}:ACK:START_STREAM")
                                 sock.sendto(ack_msg, client_addr)
                             elif command == "STOP_STREAM":
@@ -102,10 +117,11 @@ def video_server(mode, port, auth_client_id, auth_addr):
                     else:
                         print("[!] Received invalid signature on control message.")
             except BlockingIOError:
-                # No control message available; that's fine.
+                # No control message; that's fine.
                 pass
 
             if streaming_active:
+                # Read the next frame from the video.
                 ret, frame = cap.read()
                 if not ret:
                     cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
@@ -114,7 +130,7 @@ def video_server(mode, port, auth_client_id, auth_addr):
                         print("[!] Error reading frame from video file.")
                         continue
 
-                # Encode frame to JPEG (using low quality for smaller size).
+                # Encode frame to JPEG. Adjust quality (e.g., 10) as needed.
                 encode_param = [int(cv2.IMWRITE_JPEG_QUALITY), 10]
                 result, encoded_frame = cv2.imencode('.jpg', frame, encode_param)
                 if not result:
@@ -125,10 +141,15 @@ def video_server(mode, port, auth_client_id, auth_addr):
                 video_frame_send(sock, client_addr, auth_client_id, frame_id, frame_data)
                 frame_id += 1
 
-                # Wait to match the target frame rate.
+                # Skip additional frames so that we sample at the desired target rate.
+                # Since cap.read() already advanced one frame, skip (skip_frames - 1) more.
+                for _ in range(skip_frames - 1):
+                    cap.grab()
+
+                # Sleep to enforce timing (if necessary).
                 time.sleep(frame_delay)
             else:
-                # If not streaming, sleep a short time to avoid busy waiting.
+                # If not streaming, sleep briefly.
                 time.sleep(0.01)
     except KeyboardInterrupt:
         print("[-] Video server interrupted.")
