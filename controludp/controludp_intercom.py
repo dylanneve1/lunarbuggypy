@@ -1,5 +1,5 @@
 import socket
-from controludp_utils import get_input
+from controludp_utils import get_input, flush_udp_socket
 
 # ------------------------------------------------------------------------------
 # Function: intercom
@@ -22,6 +22,8 @@ def intercom(mode):
 
     try:
         while True:
+            # Flush the socket in case of any garbage data before next command
+            flush_udp_socket(sock)
             try:
                 command = get_input()
                 if command.lower() == 'q':

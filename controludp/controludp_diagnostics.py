@@ -1,5 +1,6 @@
 import socket
 from controludp_crypto import sign_message, verify_message
+from controludp_utils import flush_udp_socket
 
 def diagnostics_client(mode, port, client_id):
     if mode == "server":
@@ -15,6 +16,8 @@ def diagnostics_client(mode, port, client_id):
 
     try:
         while True:
+            # Flush the socket in case of any garbage data before next command
+            flush_udp_socket(sock)
             command = input("Enter diagnostics command ('d' for diagnostics, or 'q' to quit): ")
             if command.lower() == 'q':
                 break

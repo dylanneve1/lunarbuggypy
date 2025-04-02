@@ -3,7 +3,7 @@ import cv2
 import numpy as np
 import time
 from controludp_crypto import sign_message, verify_message
-from controludp_utils import request_stream_control  # if available
+from controludp_utils import request_stream_control, flush_udp_socket
 
 VIDEO_CHUNK_SIZE = 1024      # Expected video packet data size
 SEPARATOR = b"||VID||"       # Must match server’s separator

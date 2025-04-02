@@ -29,6 +29,23 @@ def send_with_ack(sock, packet, addr, expected_ack, max_retries=3, timeout=3):
     return False
 
 # ------------------------------------------------------------------------------
+# Function: flush_udp_socket
+# ------------------------------------------------------------------------------
+# Takes in a socket, enables non-blocking mode and flushes any lingering data.
+# ------------------------------------------------------------------------------
+def flush_udp_socket(sock):
+    sock.setblocking(False)  # Set socket to non-blocking mode
+    try:
+        while True:
+            data, addr = sock.recvfrom(4096)
+            # Optionally print/log what was flushed
+            # print(f"Flushed message from {addr}: {data}")
+    except BlockingIOError:
+        pass  # No more data to read
+    finally:
+        sock.setblocking(True)  # Restore blocking mode if needed
+
+# ------------------------------------------------------------------------------
 # Function: get_input
 # ------------------------------------------------------------------------------
 # Gets an input command using input()

@@ -1,6 +1,6 @@
 import socket
 from controludp_crypto import sign_message
-from controludp_utils import send_with_ack
+from controludp_utils import send_with_ack, flush_udp_socket
 
 # ------------------------------------------------------------------------------
 # Function: settings_client
@@ -24,6 +24,8 @@ def settings_client(mode, port, client_id):
     # Main loop: send simulation commands.
     try:
         while True:
+            # Flush the socket in case of any garbage data before next command
+            flush_udp_socket(sock)
             command = input("Enter command ('simulation_on' or 'simulation_off', or 'q' to quit): ")
             if command.lower() == 'q':
                 break

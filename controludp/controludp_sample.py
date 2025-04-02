@@ -1,6 +1,6 @@
 import socket
 from controludp_crypto import sign_message
-from controludp_utils import send_with_ack, verify_message
+from controludp_utils import send_with_ack, verify_message, flush_udp_socket
 
 # ------------------------------------------------------------------------------
 # Function: sample_client
@@ -23,6 +23,8 @@ def sample_client(mode, port, client_id):
 
     try:
         while True:
+            # Flush the socket in case of any garbage data before next command
+            flush_udp_socket(sock)
             command = input("Enter sample command ('soil' for soil sample, 'air' for air sample, 'sample log' for sample log, or 'q' to quit): ")
             if command.lower() == 'q':
                 break

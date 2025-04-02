@@ -4,7 +4,7 @@ import uuid
 import hashlib
 import time
 from controludp_crypto import sign_message, verify_message
-from controludp_utils import send_with_ack
+from controludp_utils import send_with_ack, flush_udp_socket
 
 IMAGE_CHUNK_SIZE = 1024 # Image chunk size used
 SEPARATOR = b"||"  # matches the server's separator
@@ -237,6 +237,8 @@ def image_client(mode, port, client_id):
     
     try:
         while True:
+            # Flush the socket in case of any garbage data before next command
+            flush_udp_socket(sock)
             command = input("Enter 'get_image' to receive an image, or 'q' to quit: ")
             if command.lower() == 'q':
                 break

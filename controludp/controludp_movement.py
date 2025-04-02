@@ -1,6 +1,6 @@
 import socket
 from controludp_crypto import sign_message, verify_message
-from controludp_utils import get_input, send_with_ack
+from controludp_utils import get_input, send_with_ack, flush_udp_socket
 
 # ------------------------------------------------------------------------------
 # Function: movement_client
@@ -21,6 +21,8 @@ def movement_client(mode, port, client_id):
     sock.settimeout(5)
     try:
         while True:
+            # Flush the socket in case of any garbage data before next command
+            flush_udp_socket(sock)
             command = get_input()
             if command.lower() == 'q':
                 break
