@@ -26,6 +26,17 @@ def diagnostics_client(mode, port, client_id):
                 full_command = f"{client_id}:{command}"
                 if send_with_ack(sock, sign_message(full_command), server_addr, expected_ack=f"{client_id}:D_ACK_"):
                     print("Diagnostic Command acknowledged")
+                    recieved = 0
+                    while recieved < 4:
+                        try:
+                            data, _ = sock.recvfrom(1024)
+                            valid, response = verify_message(data)
+                            if valid:
+                                parts = response.split(":", 1)
+                                print(f"{parts[1]}")
+                                recieved += 1
+                        except socket.timeout:
+                            print("Timeout waiting for diagnostics")
                 else:
                     print("Failed to recieve ACK for diagnostic command.")
             else:

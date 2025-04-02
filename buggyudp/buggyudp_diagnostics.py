@@ -1,7 +1,6 @@
 import socket
 import random
-import time
-from buggyudp_crypto import sign_message, verify_message, generate_nonce
+from buggyudp_crypto import sign_message, verify_message
 
 INSTRUMENTS = ["Power", "Temperature Sensor", "Pressure Sensor", "Wind Sensor"]
 
@@ -52,13 +51,11 @@ def diagnostics_server(mode, port, auth_client_id, auth_addr):
                 break
 
             elif command == "d":
+                ack = sign_message(f"{client_id}:D_ACK_")
+                sock.sendto(ack, addr)
                 for x in INSTRUMENTS:
                     status = random.choices(["OK", "WARNING", "FAIL"],weights=[90,9,1], k=1)
-                    nonce = generate_nonce()
-                    result = f"{x}:{status}:{nonce}"
-
-                    ack = sign_message(f"{client_id}:D_ACK_")
-                    sock.sendto(ack, addr)
+                    result = f"{x}:{status}"
 
                     response = sign_message(f"{client_id}:{result}")
                     sock.sendto(response, addr)
