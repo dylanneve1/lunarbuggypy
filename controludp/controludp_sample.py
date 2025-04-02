@@ -23,7 +23,7 @@ def sample_client(mode, port, client_id):
 
     try:
         while True:
-            command = input("Enter sample command ('soil' for soil sample, 'air' for air sample, or 'q' to quit): ")
+            command = input("Enter sample command ('soil' for soil sample, 'air' for air sample, 'sample log' for sample log, or 'q' to quit): ")
             if command.lower() == 'q':
                 break
             if command in ("soil", "air"):
@@ -32,6 +32,45 @@ def sample_client(mode, port, client_id):
                     print("Command acknowledged.")
                 else:
                     print("Failed to receive ACK for command.")
+
+            # Function to ask the buggy to send all of the collected samples
+            elif command == "sample log":
+                full_command = f"{client_id}:{command}"
+                if send_with_ack(sock, sign_message(full_command), server_addr, expected_ack = f"{client_id}:{command.upper()}_ACK"):
+                    print("Command acknowledged.")
+                else:
+                    print("Failed to receive ACK for command.")
+
+                try:
+                    data, _= sock.recvfrom(2048)
+                    valid, response = verify_message(data)
+
+                    if valid and response.startswith(f"{client_id}:SAMPLES:"):
+                        print(f"Soil and Air Data:")
+                        samples_gross = response.split(":", 2)[2] 
+
+                        # Separate the sample types
+                        for sample_group in samples_gross.split(";"):
+                            if "=" in sample_group:
+                                sample_type, entries = sample_group.split("=")
+                                print(f"{sample_type.capitalize()} samples:")
+                                if not entries:
+                                    print("  - No Entries Recorded.")
+                                    continue
+                                # Separate the data
+                                for sample in entries.split("$"):
+                                    params = sample.split("@")
+                                    if len(params) == 3:
+                                        data, timestamp, coords = params
+                                        x_coord, y_coord = coords.split(",")
+                                        print(f"  - {data:<3} at {timestamp} (position: X = {x_coord}, Y = {y_coord})")
+                                    else:
+                                        print(f"  - {sample} (invalid format)")                                       
+                                    
+                    else: 
+                        print("Invalid or unexpected sample response.")
+                except socket.timeout:
+                    print("Timed out waiting for sample data.")
             else:
                 print(f"{command} is not a recognized command")
     except Exception as e:
