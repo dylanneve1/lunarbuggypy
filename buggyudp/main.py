@@ -10,7 +10,9 @@ from buggyudp_image import image_server
 from buggyudp_movement import movement_server
 from buggyudp_settings import settings_server
 from buggyudp_intercoms_recv import listen
+from buggyudp_intercoms_recv import listen_coords
 from buggyudp_intercoms_search import intercom
+from buggyudp_intercoms_search import find_coords
 
 from multiprocessing import Process, Value
 # Shared memory for buggy coordinates
@@ -198,5 +200,11 @@ if __name__ == "__main__":
             daemon=True
         )
         intercom.start()
+        listen_coords = multiprocessing.Process(
+            target=listen_coords,
+            args=(BUGGY_X_COOD, BUGGY_Y_COOD),
+            daemon=True
+        )
+        listen_coords.start()
     # Launch the auth server
     auth_server(mode)

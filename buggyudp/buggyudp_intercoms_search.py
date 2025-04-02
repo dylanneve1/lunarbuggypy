@@ -23,6 +23,10 @@ def intercom():
                 sock2.sendto(res.encode(), adr)     #Send this list back to the control on earth
             if(msg == 'q'):
                 continue
+            if(msg == "find_coords"):
+                response = find_coords()
+                res = ','.join(str(re) for re in response)
+                sock2.sendto(res.encode(), adr)
     finally:
          sock2.close()
 
@@ -54,5 +58,26 @@ def find_others():
     print(f"[+] Responses received from: {foundIPs}.")
     return foundIPs
 
+def find_coords():
+    print("[+] Asking IPs for location")
+    port = 50050
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.settimeout(0.2)
+    MULTICAST_IP = "10.237.0."
+    found_coords = []
+    for i in range(2,110):
+        try:
+            msg = b"wya?"
+            add = MULTICAST_IP + str(i)
+            sock.sendto(msg, (add, port))
+            response, responseIP = sock.recvfrom(1024)
+            print(f"[+] {response} from {responseIP}")
+            found_coords.append(response)
+        except TimeoutError:
+            print("[-] No response on: " + add)
+        except ConnectionResetError:
+            print("[-] Connection Refused on: " + add)
+    return found_coords
+
 if __name__ == '__main__':
-      find_others()
+    intercom()

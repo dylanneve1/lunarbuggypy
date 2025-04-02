@@ -28,6 +28,8 @@ def intercom(mode):
                     break
                 elif command.lower() == "scan":
                     sock.sendto(command.encode(), server_addr)
+                elif command.lower() == "find_coords":
+                    sock.sendto(command.encode(), server_addr)
                 else:
                     print(f"Invalid command {command}.")
                     continue

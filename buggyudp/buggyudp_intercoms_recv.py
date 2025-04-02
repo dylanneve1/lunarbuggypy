@@ -1,4 +1,5 @@
 import socket
+import threading
 
 # ------------------------------------------------------------------------------
 # Function: listen
@@ -8,7 +9,7 @@ import socket
 # ------------------------------------------------------------------------------
 def listen():
     # WireGuard IP addr
-    host = "10.237.0.22"
+    host = "10.237.0.222"
     print(f"[+] Intercoms RECV host IP is {host}")
     port = 60060
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -27,5 +28,26 @@ def listen():
         except TimeoutError:
             continue
 
+def listen_coords(BUGGY_X_COOD, BUGGY_Y_COOD):
+    host = "10.237.0.222"
+    print(f"[+] Coords RECV host IP is {host}")
+    port = 50050
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.bind((host, port))
+    print(f"[+] Listening on port {port} for coords requests")
+    sock.settimeout(1)
+    while(1):
+        try:
+            msg, adr = sock.recvfrom(1024)
+            response = f"({BUGGY_X_COOD}, {BUGGY_Y_COOD})".encode()
+            sock.sendto(response, adr)
+            print(f"[+] Sent Coords to {adr[0]}")
+        except TimeoutError:
+            continue
+            
+
 if __name__ == "__main__":
-    listen()
+    t1 = threading.Thread(target=listen)
+    t2 = threading.Thread(target=listen_coords)
+    t1.start()
+    t2.start()
