@@ -20,6 +20,8 @@ from multiprocessing import Process, Value
 BUGGY_X_COOD = Value('i', 0)
 BUGGY_Y_COOD = Value('i', 0)
 
+STREAM_MODE = Value('i', 0)
+
 # Blacklist logic
 BLACKLIST = {}
 FAILED_HANDSHAKES = defaultdict(int)
@@ -73,6 +75,12 @@ def launch_service(service_name, mode, port, client_id, addr):
         p = multiprocessing.Process(
             target=service_fn,
             args=(mode, port, client_id, addr, BUGGY_X_COOD, BUGGY_Y_COOD),
+            daemon=True
+        )
+    elif (service_name == "settings" or service_name == "video"): # Video takes additional arguments
+        p = multiprocessing.Process(
+            target=service_fn,
+            args=(mode, port, client_id, addr, STREAM_MODE),
             daemon=True
         )
     else:

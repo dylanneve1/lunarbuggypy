@@ -42,7 +42,7 @@ def video_frame_send(sock, client_addr, client_id, frame_id, frame_data):
 # ------------------------------------------------------------------------------
 # Main server side video server, launches on specified port for verified client.
 # ------------------------------------------------------------------------------
-def video_server(mode, port, auth_client_id, auth_addr):
+def video_server(mode, port, auth_client_id, auth_addr, STREAM_MODE):
     """
     Starts the video server, listens for control commands and streams video frames
     to the authenticated client. This version determines the source FPS and then skips
@@ -50,6 +50,8 @@ def video_server(mode, port, auth_client_id, auth_addr):
     only the 1st, 21st, 41st, etc., frame.
     """
     streaming_active = False
+    target_fps = 1
+    quality = 10
 
     if mode == "server":
         host = "0.0.0.0"
@@ -73,15 +75,15 @@ def video_server(mode, port, auth_client_id, auth_addr):
         sock.close()
         return
 
+    if (STREAM_MODE.value == 0):
+        target_fps = 1
+        quality = 10
+    elif (STREAM_MODE.value == 1):
+        target_fps = 10
+        quality = 50
+
     # Get the source FPS and set target FPS (e.g., 1 FPS)
     source_fps = cap.get(cv2.CAP_PROP_FPS)
-    target_fps = 1
-    # Calculate how long to sleep after sending a frame
-    frame_delay = 1.0 / target_fps
-    # Calculate how many frames to skip.
-    skip_frames = int(round(source_fps / target_fps))
-    print(f"[+] Source FPS: {source_fps:.2f}, Target FPS: {target_fps}, Skipping {skip_frames - 1} frames between sends.")
-
     frame_id = 0
 
     try:
@@ -121,6 +123,20 @@ def video_server(mode, port, auth_client_id, auth_addr):
                 pass
 
             if streaming_active:
+                # Check STREAM_MODE and set parameters inside the loop
+                if STREAM_MODE.value == 0:
+                    target_fps = 1
+                    quality = 10
+                elif STREAM_MODE.value == 1:
+                    target_fps = 10
+                    quality = 50
+                else: # Default or fallback
+                    target_fps = 1
+                    quality = 10
+
+                # Calculate frame delay and skip frames based on the potentially updated target_fps
+                frame_delay = 1.0 / target_fps
+                skip_frames = int(round(source_fps / target_fps)) 
                 # Read the next frame from the video.
                 ret, frame = cap.read()
                 if not ret:
@@ -130,8 +146,8 @@ def video_server(mode, port, auth_client_id, auth_addr):
                         print("[!] Error reading frame from video file.")
                         continue
 
-                # Encode frame to JPEG. Adjust quality (e.g., 10) as needed.
-                encode_param = [int(cv2.IMWRITE_JPEG_QUALITY), 10]
+                # Encode frame to JPEG. With "low" or "high" quality
+                encode_param = [int(cv2.IMWRITE_JPEG_QUALITY), quality]
                 result, encoded_frame = cv2.imencode('.jpg', frame, encode_param)
                 if not result:
                     print("[!] Error encoding frame.")

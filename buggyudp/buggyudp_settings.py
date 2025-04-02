@@ -70,7 +70,7 @@ def disable_moon_simulation(interface="wlan0"):
 # stens for messages, only accepting from the authenticated client and address.
 # Waits for simulation commands or GOODBYE command.
 # ------------------------------------------------------------------------------
-def settings_server(mode, port, auth_client_id, auth_addr):
+def settings_server(mode, port, auth_client_id, auth_addr, STREAM_MODE):
     """UDP server to enable or disable the Moon simulation remotely."""
     if mode == "server":
         host = "0.0.0.0"
@@ -122,10 +122,12 @@ def settings_server(mode, port, auth_client_id, auth_addr):
                 if mode == "server":
                     enable_moon_simulation()
                 response = "ACK:SIM_ON"
+                STREAM_MODE.value = 0
             elif command == 'simulation_off':
                 if mode == "server":
                     disable_moon_simulation()
                 response = "ACK:SIM_OFF"
+                STREAM_MODE.value = 1
 
             if response:
                 ack_msg = sign_message(f"{client_id}:{response}")
