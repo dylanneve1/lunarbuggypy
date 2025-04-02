@@ -115,7 +115,7 @@ def video_server(mode, port, auth_client_id, auth_addr):
                         continue
 
                 # Encode frame to JPEG (using low quality for smaller size).
-                encode_param = [int(cv2.IMWRITE_JPEG_QUALITY), 10]
+                encode_param = [int(cv2.IMWRITE_JPEG_QUALITY), 50]
                 result, encoded_frame = cv2.imencode('.jpg', frame, encode_param)
                 if not result:
                     print("[!] Error encoding frame.")
