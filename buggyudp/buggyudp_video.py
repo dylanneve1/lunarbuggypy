@@ -59,7 +59,7 @@ def video_server(mode, port, auth_client_id, auth_addr):
         return
 
     # Remove or adjust FPS setting to match your source; here we try for 20 FPS.
-    target_fps = 10
+    target_fps = 20
     # If the file's native FPS is lower, cap it at that.
     source_fps = cap.get(cv2.CAP_PROP_FPS)
     if source_fps > 0:
@@ -115,7 +115,7 @@ def video_server(mode, port, auth_client_id, auth_addr):
                         continue
 
                 # Encode frame to JPEG (using low quality for smaller size).
-                encode_param = [int(cv2.IMWRITE_JPEG_QUALITY), 50]
+                encode_param = [int(cv2.IMWRITE_JPEG_QUALITY), 10]
                 result, encoded_frame = cv2.imencode('.jpg', frame, encode_param)
                 if not result:
                     print("[!] Error encoding frame.")
