@@ -75,13 +75,6 @@ def video_server(mode, port, auth_client_id, auth_addr, STREAM_MODE):
         sock.close()
         return
 
-    if (STREAM_MODE.value == 0):
-        target_fps = 1
-        quality = 10
-    elif (STREAM_MODE.value == 1):
-        target_fps = 10
-        quality = 50
-
     # Get the source FPS and set target FPS (e.g., 1 FPS)
     source_fps = cap.get(cv2.CAP_PROP_FPS)
     frame_id = 0
@@ -128,8 +121,8 @@ def video_server(mode, port, auth_client_id, auth_addr, STREAM_MODE):
                     target_fps = 1
                     quality = 10
                 elif STREAM_MODE.value == 1:
-                    target_fps = 10
-                    quality = 50
+                    target_fps = 20
+                    quality = 40
                 else: # Default or fallback
                     target_fps = 1
                     quality = 10
