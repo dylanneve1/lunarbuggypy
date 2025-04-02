@@ -71,7 +71,7 @@ def get_available_port():
 # ------------------------------------------------------------------------------
 def launch_service(service_name, mode, port, client_id, addr):
     service_fn = SERVICE_MAP[service_name]
-    if (service_name == "movement"): # Movement takes additional arguments
+    if (service_name == "movement" or "sample"): # Movement takes additional arguments
         p = multiprocessing.Process(
             target=service_fn,
             args=(mode, port, client_id, addr, BUGGY_X_COOD, BUGGY_Y_COOD),

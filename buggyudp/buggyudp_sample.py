@@ -1,19 +1,36 @@
 import socket
 import random
-from buggyudp_crypto import sign_message, verify_message, generate_nonce
+from buggyudp_crypto import sign_message, verify_message, generate_nonce 
+from datetime import datetime
 
-air_samples = set()
-soil_samples = set()
+sample_log = {
+    "soil": [],
+    "air": []
+}
 
-def sample_air():
+def sample_air(x, y):
     sample = random.randint(0,255)
-    print(f"[+] Took air sample of {sample}.")
-    air_samples.add(sample)
+    timestamp = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    sample_log["air"].append({
+        "value": sample,
+        "timestamp": timestamp,
+        "x": x,
+        "y": y
+    })
+    print(f"[+] Took air sample of {sample} at ({x}, {y}) on {timestamp}.")
+    
 
-def sample_soil():
+def sample_soil(x, y):
     sample = random.randint(0,255)
-    print(f"[+] Took soil sample of {sample}.")
-    soil_samples.add(sample)
+    timestamp = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    sample_log["soil"].append({
+        "value": sample,
+        "timestamp": timestamp,
+        "x": x,
+        "y": y
+    })
+    print(f"[+] Took soil sample of {sample} at ({x}, {y}) on {timestamp}.")
+    
 
 # ------------------------------------------------------------------------------
 # Function: sample_server
@@ -22,7 +39,7 @@ def sample_soil():
 # stens for messages, only accepting from the authenticated client and address.
 # Waits for soil or air sampling commands or GOODBYE command.
 # ------------------------------------------------------------------------------
-def sample_server(mode, port, auth_client_id, auth_addr):
+def sample_server(mode, port, auth_client_id, auth_addr, BUGGY_X_COOD, BUGGY_Y_COOD):
     if mode == "server":
         host = "0.0.0.0"
     elif mode is not None:
@@ -68,14 +85,31 @@ def sample_server(mode, port, auth_client_id, auth_addr):
                 print(f"Client {client_id} said goodbye and disconnected on port {port}")
                 break
 
+            if command == "sample log":
+                print(f"[+] Sending all samples to {client_id}")
+
+                sock.sendto(sign_message(f"{client_id}:SAMPLE LOG_ACK"),addr)
+
+                response_lines = []
+
+                for sample_type in ("soil", "air"):
+                    formatted = "$".join(
+                        f"{entry['value']}@{entry['timestamp']}@{entry['x']},{entry['y']}" for entry in sample_log[sample_type]
+                    )
+                    response_lines.append(f"{sample_type}={formatted}")
+
+                response_message = f"{client_id}:SAMPLES:" + ";".join(response_lines)
+                sock.sendto(sign_message(response_message), addr)
+                continue
+
             response = ""
             match command.lower():
                 case 'soil':
                     sock.sendto(sign_message(f"{client_id}:SOIL_ACK"), addr)
-                    sample_soil()
+                    sample_soil(BUGGY_X_COOD.value, BUGGY_Y_COOD.value)
                 case 'air':
                     sock.sendto(sign_message(f"{client_id}:AIR_ACK"), addr)
-                    sample_air()
+                    sample_air(BUGGY_X_COOD.value, BUGGY_Y_COOD.value)
 
     finally:
         sock.close()
