@@ -108,7 +108,7 @@ def video_client(mode, port, client_id):
 
     # Create a resizable window.
     cv2.namedWindow(WINDOW_TITLE, cv2.WINDOW_NORMAL)
-    cv2.resizeWindow(WINDOW_TITLE, 640, 480)
+    cv2.resizeWindow(WINDOW_TITLE, 640, 298)
 
     # Request stream start.
     start_cmd = sign_message(f"{client_id}:START_STREAM")
