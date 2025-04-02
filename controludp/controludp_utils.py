@@ -74,3 +74,19 @@ def send_goodbye_to_all(mode, client_id, port_map):
             sock.close()
         except Exception as e:
             print(f"[!] Error shutting down {service_name} on port {port}: {e}")
+
+# ------------------------------------------------------------------------------
+# Function: request_stream_control
+# ------------------------------------------------------------------------------
+# Requests to launch a video stream on buggy.
+# ------------------------------------------------------------------------------
+def request_stream_control(sock, server_addr, client_id, command):
+    print(f"[+] Requesting {command}...")
+    full_command = sign_message(f"{client_id}:{command}")
+    expected_ack = f"{client_id}:ACK:{command}"
+    if send_with_ack(sock, full_command, server_addr, expected_ack, max_retries=5, timeout=5):
+        print(f"[+] {command} acknowledged by server.")
+        return True
+    else:
+        print(f"[!] Failed to get acknowledgment for {command}.")
+        return False

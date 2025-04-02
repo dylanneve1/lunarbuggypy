@@ -4,6 +4,7 @@ from controludp_movement import movement_client
 from controludp_sample import sample_client
 from controludp_intercom import intercom
 from controludp_image import image_client
+from controludp_video import video_client
 from controludp_settings import settings_client
 from controludp_utils import send_goodbye_to_all
 
@@ -28,6 +29,7 @@ if __name__ == '__main__':
         print("3: Image Transfer")
         print("4: Rover Settings")
         print("5: Interoperations")
+        print("6: Live Video Stream") # Add this option
         print("exit: Exit the program")
 
         choice = input("-> ").strip()
@@ -42,6 +44,8 @@ if __name__ == '__main__':
                 settings_client(mode, port_map['SETTINGS'], client_id)
             case '5':
                 intercom(mode)
+            case '6':
+                video_client(mode, port_map['VIDEO'], client_id)
 
             case 'exit':
                 print("Program Terminating")
