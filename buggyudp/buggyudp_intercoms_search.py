@@ -89,6 +89,3 @@ def find_coords(ips):
         except ConnectionResetError:
             print("[-] Connection Refused on: " + add)
     return found_coords
-
-if __name__ == '__main__':
-    intercom()

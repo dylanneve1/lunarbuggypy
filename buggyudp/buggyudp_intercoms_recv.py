@@ -28,6 +28,11 @@ def listen():
         except TimeoutError:
             continue
 
+# ------------------------------------------------------------------------------
+# Function: listen_coords
+# ------------------------------------------------------------------------------
+# Listens for coordinate requests from other buggies on the network.
+# ------------------------------------------------------------------------------
 def listen_coords(BUGGY_X_COOD, BUGGY_Y_COOD):
     host = "10.237.0.22"
     print(f"[+] Coords RECV host IP is {host}")
@@ -44,10 +49,3 @@ def listen_coords(BUGGY_X_COOD, BUGGY_Y_COOD):
             print(f"[+] Sent Coords to {adr[0]}")
         except TimeoutError:
             continue
-            
-
-if __name__ == "__main__":
-    t1 = threading.Thread(target=listen)
-    t2 = threading.Thread(target=listen_coords)
-    t1.start()
-    t2.start()
