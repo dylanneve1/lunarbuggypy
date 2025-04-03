@@ -9,7 +9,7 @@ def diagnostics_server(mode, port, auth_client_id, auth_addr):
         host = "0.0.0.0"
     elif mode is not None:
         host = mode
-    else: 
+    else:
         host = socket.gethostname()
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
@@ -51,16 +51,16 @@ def diagnostics_server(mode, port, auth_client_id, auth_addr):
                 break
 
             elif command == "d":
-                ack = sign_message(f"{client_id}:D_ACK_")
-                sock.sendto(ack, addr)
-                for x in INSTRUMENTS:
-                    status = random.choices(["OK", "WARNING", "FAIL"],weights=[90,9,1], k=1)
-                    result = f"{x}:{status}"
+                responses = []
+                for instrument in INSTRUMENTS:
+                    status = random.choices(["OK", "WARNING", "FAIL"], weights=[90, 9, 1], k=1)[0]
+                    responses.append(f"{instrument}:{status}")
+                    print(f"Diagnostic run on {instrument} returned status {status}")
 
-                    response = sign_message(f"{client_id}:{result}")
-                    sock.sendto(response, addr)
-
-                    print(f"Diagnostic run on {x} returned status {status}")
+                # Join all responses with '|' and include them in the ACK message
+                full_response = "|".join(responses)
+                signed_response = sign_message(f"{client_id}:D_ACK:{full_response}")
+                sock.sendto(signed_response, addr)
     finally:
         sock.close()
-        print("Diagnostics Server Closed")   
+        print("Diagnostics Server Closed")

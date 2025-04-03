@@ -1,8 +1,5 @@
 import socket
 from controludp_crypto import sign_message, verify_message
-from controludp_utils import send_with_ack
-
-INSTRUMENTS = ["Power", "Temperature Sensor", "Pressure Sensor", "Wind Sensor"]
 
 def diagnostics_client(mode, port, client_id):
     if mode == "server":
@@ -13,7 +10,6 @@ def diagnostics_client(mode, port, client_id):
         host = socket.gethostname()
 
     server_addr = (host, port)
-
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
     sock.settimeout(5)
 
@@ -22,25 +18,33 @@ def diagnostics_client(mode, port, client_id):
             command = input("Enter diagnostics command ('d' for diagnostics, or 'q' to quit): ")
             if command.lower() == 'q':
                 break
-            elif command == 'd':
-                full_command = f"{client_id}:{command}"
-                if send_with_ack(sock, sign_message(full_command), server_addr, expected_ack=f"{client_id}:D_ACK_"):
-                    print("Diagnostic Command acknowledged")
-                    recieved = 0
-                    while recieved < 4:
-                        try:
-                            data, _ = sock.recvfrom(1024)
-                            valid, response = verify_message(data)
-                            if valid:
-                                parts = response.split(":", 1)
-                                print(f"{parts[1]}")
-                                recieved += 1
-                        except socket.timeout:
-                            print("Timeout waiting for diagnostics")
-                else:
-                    print("Failed to recieve ACK for diagnostic command.")
+            elif command.lower() == 'd':
+                full_command = f"{client_id}:d"
+                retries = 3
+                success = False
+                while retries > 0:
+                    sock.sendto(sign_message(full_command), server_addr)
+                    try:
+                        data, _ = sock.recvfrom(4096)
+                        valid, response = verify_message(data)
+                        if valid and response.startswith(f"{client_id}:D_ACK:"):
+                            # Extract sample data after the prefix and split by '|'
+                            sample_data = response[len(f"{client_id}:D_ACK:"):]
+                            samples = sample_data.split("|")
+                            print("Diagnostic data:")
+                            for sample in samples:
+                                print(sample)
+                            success = True
+                            break
+                        else:
+                            print("Received unexpected response, retrying...")
+                    except socket.timeout:
+                        print("Timeout waiting for diagnostics ACK, retrying...")
+                    retries -= 1
+                if not success:
+                    print("Failed to receive valid diagnostics ACK after retries.")
             else:
                 print(f"{command} is not a recognized command.")
     finally:
         sock.close()
-        print("Diagnostics Server closed")
+        print("Diagnostics Client closed")

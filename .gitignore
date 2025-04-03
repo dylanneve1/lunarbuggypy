@@ -1,5 +1,5 @@
 .DS_Store
 buggyudp/__pycache__
 controludp/__pycache__
-buggyudp/artifacts
+buggyudp/artifacts/*.png
 controludp/artifacts
