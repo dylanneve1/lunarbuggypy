@@ -19,9 +19,6 @@ def movement_client(mode, port, client_id):
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
     sock.settimeout(5)
-
-    # Set a shorter timeout for subsequent commands
-    sock.settimeout(1)
     try:
         while True:
             command = get_input()
