@@ -69,9 +69,9 @@ def video_server(mode, port, auth_client_id, auth_addr, STREAM_MODE):
     client_addr = auth_addr
 
     # Load our demo stream video
-    cap = cv2.VideoCapture("artifacts/moon.mp4")
+    cap = cv2.VideoCapture("artifacts/moon_src.mp4")
     if not cap.isOpened():
-        print("[!] Error: Could not open video file 'artifacts/moon.mp4'.")
+        print("[!] Error: Could not open video file 'artifacts/moon_src.mp4'.")
         sock.close()
         return
 
