@@ -3,25 +3,27 @@ import random
 from buggyudp_crypto import sign_message, verify_message, generate_nonce 
 from datetime import datetime
 
+# Updated sample_log to store "soil" and "radiation" samples.
 sample_log = {
     "soil": [],
-    "air": []
+    "radiation": []
 }
 
-def sample_air(x, y):
-    sample = random.randint(0,255)
+def sample_radiation(x, y):
+    # Simulating a radiation sensor reading in microSieverts per hour (µSv/h)
+    sample = round(random.uniform(0.1, 10.0), 2)
     timestamp = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-    sample_log["air"].append({
+    sample_log["radiation"].append({
         "value": sample,
         "timestamp": timestamp,
         "x": x,
         "y": y
     })
-    print(f"[+] Took air sample of {sample} at ({x}, {y}) on {timestamp}.")
-    
+    print(f"[+] Took radiation sample of {sample} µSv/h at ({x}, {y}) on {timestamp}.")
 
 def sample_soil(x, y):
-    sample = random.randint(0,255)
+    # Simulating a soil (regolith) density measurement in g/cm^3
+    sample = round(random.uniform(1.0, 2.0), 2)
     timestamp = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
     sample_log["soil"].append({
         "value": sample,
@@ -29,15 +31,14 @@ def sample_soil(x, y):
         "x": x,
         "y": y
     })
-    print(f"[+] Took soil sample of {sample} at ({x}, {y}) on {timestamp}.")
-    
+    print(f"[+] Took soil sample of {sample} g/cm³ at ({x}, {y}) on {timestamp}.")
 
 # ------------------------------------------------------------------------------
 # Function: sample_server
 # ------------------------------------------------------------------------------
-# Takes in a host address (mode), port and authenticated address and client. Li-
-# stens for messages, only accepting from the authenticated client and address.
-# Waits for soil or air sampling commands or GOODBYE command.
+# Takes in a host address (mode), port and authenticated address and client.
+# Listens for messages, only accepting from the authenticated client and address.
+# Waits for soil or radiation sampling commands or GOODBYE command.
 # ------------------------------------------------------------------------------
 def sample_server(mode, port, auth_client_id, auth_addr, BUGGY_X_COOD, BUGGY_Y_COOD):
     if mode == "server":
@@ -87,12 +88,11 @@ def sample_server(mode, port, auth_client_id, auth_addr, BUGGY_X_COOD, BUGGY_Y_C
 
             if command == "sample_log":
                 print(f"[+] Sending all samples to {client_id}")
-
-                sock.sendto(sign_message(f"{client_id}:SAMPLE LOG_ACK"),addr)
+                sock.sendto(sign_message(f"{client_id}:SAMPLE_LOG_ACK"), addr)
 
                 response_lines = []
 
-                for sample_type in ("soil", "air"):
+                for sample_type in ("soil", "radiation"):
                     formatted = "$".join(
                         f"{entry['value']}@{entry['timestamp']}@{entry['x']},{entry['y']}" for entry in sample_log[sample_type]
                     )
@@ -102,14 +102,13 @@ def sample_server(mode, port, auth_client_id, auth_addr, BUGGY_X_COOD, BUGGY_Y_C
                 sock.sendto(sign_message(response_message), addr)
                 continue
 
-            response = ""
             match command.lower():
                 case 'soil':
                     sock.sendto(sign_message(f"{client_id}:SOIL_ACK"), addr)
                     sample_soil(BUGGY_X_COOD.value, BUGGY_Y_COOD.value)
-                case 'air':
-                    sock.sendto(sign_message(f"{client_id}:AIR_ACK"), addr)
-                    sample_air(BUGGY_X_COOD.value, BUGGY_Y_COOD.value)
+                case 'radiation':
+                    sock.sendto(sign_message(f"{client_id}:RADIATION_ACK"), addr)
+                    sample_radiation(BUGGY_X_COOD.value, BUGGY_Y_COOD.value)
 
     finally:
         sock.close()
