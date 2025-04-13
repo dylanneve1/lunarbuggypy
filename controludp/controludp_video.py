@@ -106,16 +106,16 @@ def video_client(mode, port, client_id):
 
     is_windows = platform.system() == "Windows"
 
+    server_addr = (host, port)
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.settimeout(2)
+
     if not is_windows:
         try:
             flush_udp_socket(sock)
         except Exception as flush_err:
             print(f"Warning: Error during socket flush: {flush_err}")
             pass 
-
-    server_addr = (host, port)
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.settimeout(2)
 
     # Create a resizable window.
     cv2.namedWindow(WINDOW_TITLE, cv2.WINDOW_NORMAL)
