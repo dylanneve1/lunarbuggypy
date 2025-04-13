@@ -1,6 +1,7 @@
 import socket
 from controludp_crypto import sign_message, verify_message
 from controludp_utils import flush_udp_socket
+import platform
 
 def diagnostics_client(mode, port, client_id):
     if mode == "server":
@@ -10,6 +11,8 @@ def diagnostics_client(mode, port, client_id):
     else:
         host = socket.gethostname()
 
+    is_windows = platform.system() == "Windows"
+
     server_addr = (host, port)
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
     sock.settimeout(5)
@@ -17,7 +20,12 @@ def diagnostics_client(mode, port, client_id):
     try:
         while True:
             # Flush the socket in case of any garbage data before next command
-            flush_udp_socket(sock)
+            if not is_windows:
+                try:
+                    flush_udp_socket(sock)
+                except Exception as flush_err:
+                    print(f"Warning: Error during socket flush: {flush_err}")
+                    pass
             command = input("Enter diagnostics command ('d' for diagnostics, or 'q' to quit): ")
             if command.lower() == 'q':
                 break

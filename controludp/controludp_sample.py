@@ -1,6 +1,7 @@
 import socket
 from controludp_crypto import sign_message
 from controludp_utils import send_with_ack, verify_message, flush_udp_socket
+import platform
 
 # ------------------------------------------------------------------------------
 # Function: sample_client
@@ -16,6 +17,8 @@ def sample_client(mode, port, client_id):
     else:
         host = socket.gethostname()
 
+    is_windows = platform.system() == "Windows"
+
     server_addr = (host, port)
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
@@ -29,7 +32,12 @@ def sample_client(mode, port, client_id):
 
     try:
         while True:
-            flush_udp_socket(sock)
+            if not is_windows:
+                try:
+                    flush_udp_socket(sock)
+                except Exception as flush_err:
+                    print(f"Warning: Error during socket flush: {flush_err}")
+                    pass
             command = input("Enter sample command ('soil' for soil sample, 'radiation' for radiation sample, 'sample_log' for sample log, or 'q' to quit): ")
             if command.lower() == 'q':
                 break

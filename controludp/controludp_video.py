@@ -4,6 +4,7 @@ import numpy as np
 import time
 from controludp_crypto import sign_message, verify_message
 from controludp_utils import request_stream_control, flush_udp_socket
+import platform
 
 VIDEO_CHUNK_SIZE = 1024      # Expected video packet data size
 SEPARATOR = b"||VID||"       # Must match server’s separator
@@ -102,6 +103,16 @@ def video_client(mode, port, client_id):
         host = mode
     else:
         host = socket.gethostname()
+
+    is_windows = platform.system() == "Windows"
+
+    if not is_windows:
+        try:
+            flush_udp_socket(sock)
+        except Exception as flush_err:
+            print(f"Warning: Error during socket flush: {flush_err}")
+            pass 
+
     server_addr = (host, port)
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.settimeout(2)

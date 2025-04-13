@@ -1,5 +1,6 @@
 import socket
 from controludp_utils import get_input, flush_udp_socket
+import platform
 
 # ------------------------------------------------------------------------------
 # Function: intercom
@@ -14,6 +15,9 @@ def intercom(mode):
         host = mode
     else:
         host = socket.gethostname()
+
+    is_windows = platform.system() == "Windows"
+
     port = 45000
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -23,7 +27,12 @@ def intercom(mode):
     try:
         while True:
             # Flush the socket in case of any garbage data before next command
-            flush_udp_socket(sock)
+            if not is_windows:
+                try:
+                    flush_udp_socket(sock)
+                except Exception as flush_err:
+                    print(f"Warning: Error during socket flush: {flush_err}")
+                    pass
             try:
                 command = get_input()
                 if command.lower() == 'q':

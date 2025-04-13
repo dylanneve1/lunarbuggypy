@@ -1,6 +1,7 @@
 import socket
 from controludp_crypto import sign_message
 from controludp_utils import send_with_ack, flush_udp_socket
+import platform
 
 # ------------------------------------------------------------------------------
 # Function: settings_client
@@ -18,6 +19,8 @@ def settings_client(mode, port, client_id):
         host = socket.gethostname()
     server_addr = (host, port)
 
+    is_windows = platform.system() == "Windows"
+
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
     sock.settimeout(5)
 
@@ -25,7 +28,12 @@ def settings_client(mode, port, client_id):
     try:
         while True:
             # Flush the socket in case of any garbage data before next command
-            flush_udp_socket(sock)
+            if not is_windows:
+                try:
+                    flush_udp_socket(sock)
+                except Exception as flush_err:
+                    print(f"Warning: Error during socket flush: {flush_err}")
+                    pass
             command = input("Enter command ('simulation_on' or 'simulation_off', or 'q' to quit): ")
             if command.lower() == 'q':
                 break
