@@ -2,7 +2,7 @@ import socket
 import random
 from buggyudp_crypto import sign_message, verify_message
 
-INSTRUMENTS = ["Power", "Temperature Sensor", "Pressure Sensor", "Wind Sensor"]
+INSTRUMENTS = ["Power", "Radiation Sensor", "Thermal Sensor", "Dust Sensor"]
 
 def diagnostics_server(mode, port, auth_client_id, auth_addr):
     if mode == "server":
